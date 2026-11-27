@@ -15,6 +15,8 @@ from urllib.request import Request, urlopen
 
 API = "https://data.gcis.nat.gov.tw/od/data/api/5F64D864-61CB-4D0D-8AD9-492047CC1EA6"
 TAIPEI = timezone(timedelta(hours=8))
+REQUEST_INTERVAL = 1.0
+last_request_finished = None
 TAX_IDS = (
     "84355899", "30901647", "07618057", "33838628", "53186146",
     "97015768", "12858252", "16394917", "16044341", "22101002",
@@ -40,14 +42,26 @@ def query_url(tax_id, skip):
     return API + "?" + urlencode(parameters, quote_via=quote)
 
 
+def request_body(url):
+    """以上一次請求結束為起點，至少等一秒才發出下一次。"""
+    global last_request_finished
+    if last_request_finished is not None:
+        while (remaining := last_request_finished + REQUEST_INTERVAL - time.monotonic()) > 0:
+            time.sleep(remaining)
+    retrieved_at = now().isoformat(timespec="seconds")
+    request = Request(url, headers={"Accept": "application/json"})
+    try:
+        with urlopen(request, timeout=15) as response:
+            return response.read(), retrieved_at
+    finally:
+        last_request_finished = time.monotonic()
+
+
 def fetch(url):
     """只重試暫時性 HTTP／網路錯誤，保留最後一次錯誤。"""
     for attempt in range(3):
-        retrieved_at = now().isoformat(timespec="seconds")
         try:
-            request = Request(url, headers={"Accept": "application/json"})
-            with urlopen(request, timeout=15) as response:
-                return response.read(), retrieved_at
+            return request_body(url)
         except HTTPError as error:
             status = error.code
             retry_after = error.headers.get("Retry-After", "")
@@ -95,7 +109,6 @@ def collect(tax_id, batch, stats):
         records.extend((row, url, relative_path, retrieved_at) for row in rows)
         if len(rows) < 50:
             return records
-        time.sleep(0.3)
     raise ValueError("已達官方分頁上限，請檢查回傳資料")
 
 
@@ -241,8 +254,6 @@ def main():
                 if not any(code == "missing_required" for code, _ in issues):
                     clean_rows.append(row)
         print(f"{tax_id} {stats['status']}", flush=True)
-        if tax_id != tax_ids[-1]:
-            time.sleep(0.3)
 
     with (batch / "companies.csv").open("w", encoding="utf-8-sig", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=COLUMNS)
