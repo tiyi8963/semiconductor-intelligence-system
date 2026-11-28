@@ -3,10 +3,13 @@
 import argparse
 import csv
 import json
+import os
 import re
+import subprocess
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
+from email.parser import BytesHeaderParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
@@ -17,6 +20,7 @@ API = "https://data.gcis.nat.gov.tw/od/data/api/5F64D864-61CB-4D0D-8AD9-492047CC
 TAIPEI = timezone(timedelta(hours=8))
 REQUEST_INTERVAL = 1.0
 last_request_finished = None
+WINDOWS_CURL = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "curl.exe"
 TAX_IDS = (
     "84355899", "30901647", "07618057", "33838628", "53186146",
     "97015768", "12858252", "16394917", "16044341", "22101002",
@@ -42,6 +46,38 @@ def query_url(tax_id, skip):
     return API + "?" + urlencode(parameters, quote_via=quote)
 
 
+def windows_request(url):
+    """使用 Windows 內建 curl 的 Schannel 進行 HTTPS 憑證驗證。"""
+    try:
+        result = subprocess.run(
+            [str(WINDOWS_CURL), "--disable", "--silent", "--show-error",
+             "--include", "--suppress-connect-headers", "--max-time", "15",
+             "--header", "Accept: application/json", "--url", url],
+            capture_output=True, timeout=20, check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise URLError("Windows curl 執行逾時") from error
+    if result.returncode != 0:
+        raise URLError(result.stderr.decode("utf-8", errors="replace").strip()
+                       or f"Windows curl 結束代碼 {result.returncode}")
+
+    response = result.stdout
+    while True:
+        header, separator, body = response.partition(b"\r\n\r\n")
+        status_line, _, header_fields = header.partition(b"\r\n")
+        status_match = re.fullmatch(rb"HTTP/\S+ (\d{3})(?: .*)?", status_line)
+        if not separator or status_match is None:
+            raise URLError("無法讀取 Windows curl 回傳的 HTTP 狀態")
+        status = int(status_match.group(1))
+        if status < 200:
+            response = body
+            continue
+        if not 200 <= status < 300:
+            headers = BytesHeaderParser().parsebytes(header_fields)
+            raise HTTPError(url, status, "", headers, None)
+        return body
+
+
 def request_body(url):
     """以上一次請求結束為起點，至少等一秒才發出下一次。"""
     global last_request_finished
@@ -49,8 +85,10 @@ def request_body(url):
         while (remaining := last_request_finished + REQUEST_INTERVAL - time.monotonic()) > 0:
             time.sleep(remaining)
     retrieved_at = now().isoformat(timespec="seconds")
-    request = Request(url, headers={"Accept": "application/json"})
     try:
+        if sys.platform == "win32" and WINDOWS_CURL.is_file():
+            return windows_request(url), retrieved_at
+        request = Request(url, headers={"Accept": "application/json"})
         with urlopen(request, timeout=15) as response:
             return response.read(), retrieved_at
     finally:
@@ -233,6 +271,7 @@ def main():
         except (RuntimeError, ValueError) as error:
             status = "fetch_error" if isinstance(error, RuntimeError) else "invalid_response"
             stats["status"] = status
+            stats["error"] = str(error)
             review.append({"queried_tax_id": tax_id, "status": status, "message": str(error)})
         else:
             stats["status"] = "no_data" if not stats["raw_count"] else "no_match"
@@ -253,7 +292,9 @@ def main():
                 # 必填值齊全的記錄可交付，可空日期異常仍留旗標。
                 if not any(code == "missing_required" for code, _ in issues):
                     clean_rows.append(row)
-        print(f"{tax_id} {stats['status']}", flush=True)
+        error_message = stats.get("error")
+        message = f"｜{error_message}" if error_message else ""
+        print(f"{tax_id} {stats['status']}{message}", flush=True)
 
     with (batch / "companies.csv").open("w", encoding="utf-8-sig", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=COLUMNS)
