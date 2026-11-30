@@ -1,0 +1,9 @@
+{
+  "market": "TPEX",
+  "period": "2026-06",
+  "record_id": "otc:3551:20260611:155021:2",
+  "source_name": "MOPS_ANNOUNCEMENT",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?step=2&firstin=true&year=115&month=6&seq_no=2&spoke_time=155021&spoke_date=20260611&co_id=3551&TYPEK=otc",
+  "retrieved_at": "2026-11-30T10:06:52+08:00",
+  "error": "<urlopen error [WinError 10060] 連線嘗試失敗，因為連線對象有一段時間並未正確回應，或是連線建立失敗，因為連線的主機無法回應。>"
+}

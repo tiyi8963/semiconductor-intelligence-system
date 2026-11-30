@@ -1,0 +1,9 @@
+{
+  "market": "TWSE",
+  "period": "2023-12",
+  "record_id": "sii:2467:20231221:162220:2",
+  "source_name": "MOPS_ANNOUNCEMENT",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?step=2&firstin=true&year=112&month=12&seq_no=2&spoke_time=162220&spoke_date=20231221&co_id=2467&TYPEK=sii",
+  "retrieved_at": "2026-11-30T10:56:36+08:00",
+  "source_file": "member_c/raw/announcements/20261130T105449653138+0800/sii_2467_20231221_162220_2.html"
+}

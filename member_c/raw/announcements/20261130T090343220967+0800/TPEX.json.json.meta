@@ -1,0 +1,7 @@
+{
+  "market": "TPEX",
+  "source_name": "TPEX_ANNOUNCEMENT",
+  "source_url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O",
+  "retrieved_at": "2026-11-30T09:03:43+08:00",
+  "source_file": "member_c/raw/announcements/20261130T090343220967+0800/TPEX.json"
+}

@@ -1,0 +1,7 @@
+{
+  "stock_code": "3413",
+  "source_name": "MOPS",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?encodeURIComponent=1&step=1&firstin=1&TYPEK=sii&co_id=3413&year=115&month=8",
+  "retrieved_at": "2026-11-30T09:26:28+08:00",
+  "source_file": "member_c/raw/revenue_scope/20261130T092628329983+0800/3413_mops_2026-08.html"
+}

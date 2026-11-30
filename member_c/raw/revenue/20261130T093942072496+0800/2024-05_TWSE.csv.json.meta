@@ -1,0 +1,9 @@
+{
+  "period": "2024-05",
+  "market": "TWSE",
+  "source_name": "MOPS_REVENUE",
+  "kind": "monthly",
+  "source_url": "https://mopsov.twse.com.tw/nas/t21/sii/t21sc03_113_5.csv",
+  "retrieved_at": "2026-11-30T09:40:08+08:00",
+  "source_file": "member_c/raw/revenue/20261130T093942072496+0800/2024-05_TWSE.csv"
+}

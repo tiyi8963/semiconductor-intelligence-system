@@ -1,0 +1,9 @@
+{
+  "market": "TPEX",
+  "period": "2026-07",
+  "stock_code": "6788",
+  "source_name": "MOPS_ANNOUNCEMENT",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?encodeURIComponent=1&step=1&firstin=1&TYPEK=otc&co_id=6788&year=115&month=7",
+  "retrieved_at": "2026-11-30T10:11:33+08:00",
+  "source_file": "member_c/raw/announcements/20261130T094321116032+0800/2026-07_6788.html"
+}

@@ -1,0 +1,3 @@
+# Preserve frozen CSV and raw evidence bytes across Git checkouts.
+/processed/*.csv -text
+/raw/** -text

@@ -1,0 +1,9 @@
+{
+  "market": "TPEX",
+  "period": "2025-06",
+  "stock_code": "6532",
+  "source_name": "MOPS_ANNOUNCEMENT",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?encodeURIComponent=1&step=1&firstin=1&TYPEK=otc&co_id=6532&year=114&month=6",
+  "retrieved_at": "2026-11-30T10:51:32+08:00",
+  "source_file": "member_c/raw/announcements/20261130T102353025678+0800/2025-06_6532_TPEX.html"
+}

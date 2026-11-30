@@ -1,0 +1,7 @@
+{
+  "stock_code": "3131",
+  "source_name": "MOPS",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st10_ifrs?encodeURIComponent=1&step=1&firstin=1&off=1&co_id=3131&year=115&month=10",
+  "retrieved_at": "2026-11-30T09:25:18+08:00",
+  "error": "HTTP Error 502: Bad Gateway"
+}

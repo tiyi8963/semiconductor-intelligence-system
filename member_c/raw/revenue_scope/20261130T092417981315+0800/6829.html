@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>&#x5343;&#x9644;&#x7CBE;&#x5BC6;&#x80A1;&#x4EFD;&#x6709;&#x9650;&#x516C;&#x53F8; - CfprecWebApplication</title>
+    <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link href="/lib/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet" />
+    <link href="/lib/bootstrap-icons/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/chenfull.css" />
+    <link rel="stylesheet" href="/css/animate.min.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container">
+                <!--<a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">CfprecWebApplication</a>-->
+                <a href="http://www.cfprec.com.tw">  <img src="/images/cfprec-1.png?v=1" alt="Cfprec" title="Cfprec" border="0" align="bottom" /></a>
+                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="bi bi-list"></span>
+                </button>
+
+                <!--<div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                        </li>
+                    </ul>
+                </div>-->
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav ml-auto flex-wrap">
+
+
+
+                        <li class="nav-item dropdown">
+                            <!--<a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>-->
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown1" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                &#x516C;&#x53F8;&#x4ECB;&#x7D39;
+                            </a>
+
+                            <ul class="dropdown-menu" aria-labelledby="navbarDropdown1">
+                                <li><a class="dropdown-item" href="/">&#x9996;&#x9801;</a></li>
+                                <li><a class="dropdown-item" href="/Cfprec/cf101">&#x95DC;&#x65BC;&#x6211;&#x5011;</a></li>
+                                <li><a class="dropdown-item" href="/Cfprec/cfNews">&#x6700;&#x65B0;&#x6D88;&#x606F;</a></li>
+                                <li><a class="dropdown-item" href="/Cfprec/cf103">&#x6CBF;&#x9769;</a></li>
+                                <li><a class="dropdown-item" href="/Cfprec/cf104">&#x7D44;&#x7E54;&#x67B6;&#x69CB;</a></li>
+                                <li><a class="dropdown-item" href="/Cfprec/cf105">&#x7D93;&#x71DF;&#x7406;&#x5FF5;</a></li>
+                                <li><a class="dropdown-item" href="/Cfprec/cf106">&#x7BA1;&#x7406;&#x7CFB;&#x7D71;&#x653F;&#x7B56;&#x53CA;&#x8A8D;&#x8B49;</a></li>
+                            </ul>
+
+                        </li>
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown2" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                &#x7522;&#x54C1;&#x53CA;&#x670D;&#x52D9;
+                            </a>
+
+                            <ul class="dropdown-menu" aria-labelledby="navbarDropdown2">
+                                <li><a class="dropdown-item" href="/Product/product002">&#x80FD;&#x91CF;</a></li>
+                                <li><a class="dropdown-item" href="/Product/product003">&#x6838;&#x5FC3;&#x7AF6;&#x722D;&#x529B;</a></li>
+                                <li><a class="dropdown-item" href="/Product/product001">&#x7522;&#x54C1;&#x53CA;&#x670D;&#x52D9;</a></li>
+                            </ul>
+
+                        </li>
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown3" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                &#x6295;&#x8CC7;&#x4EBA;&#x5C08;&#x5340;
+                            </a>
+
+                                <ul class="dropdown-menu" aria-labelledby="navbarDropdown3">
+                                    <li>
+                                        <a class="dropdown-item dropdown-toggle" href="#">&#x6295;&#x8CC7;&#x4EBA;&#x95DC;&#x4FC2;</a>
+                                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown3">
+                                            <li><a class="dropdown-item" href="/Investors/investors001">&#x8CA1;&#x52D9;&#x5831;&#x544A;</a></li>
+                                            <li><a class="dropdown-item" href="/Investors/investors002">&#x6708;&#x71DF;&#x6536;</a></li>
+                                            <li><a class="dropdown-item" href="/Investors/investors003">法說資訊</a></li>
+                                            <li><a class="dropdown-item" href="/Investors/investors004">股東常會資訊</a></li>
+                                            <li><a class="dropdown-item" href="/Investors/investors005">&#x80A1;&#x5229;&#x53CA;&#x80A1;&#x50F9;&#x8CC7;&#x8A0A;</a></li>
+                                            <li><a class="dropdown-item" href="/Investors/investors006">&#x80A1;&#x6771;&#x670D;&#x52D9;</a></li>
+                                            <li><a class="dropdown-item" href="/Investors/investors007">投資人關係處理窗口</a></li>
+                                            <li><a class="dropdown-item" href="/Investors/investors008">主要股東名單</a></li>
+                                            <li><a class="dropdown-item" href="/Investors/investors009">投資專區</a></li>
+                                        </ul>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item dropdown-toggle" href="#">&#x516C;&#x53F8;&#x6CBB;&#x7406;&#x5C08;&#x5340;</a>
+                                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown3">
+                                            <li><a class="dropdown-item" href="/Company/company001">公司治理</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company002">&#x8463;&#x4E8B;&#x6703;</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company003">功能性委員會</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company004">審計委員會與薪資報酬委員會</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company005">永續發展委員會</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company006">獨立董事相關訊息</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company007">公司章程及各項章程</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company008">內部稽核規範</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company009">重大訊息</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company010">人權政策</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company011">資訊安全政策及管理方案</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company012">誠信經營</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company013">風險管理</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company014">審計品質指標(AQIs)</a></li>
+                                            <li><a class="dropdown-item" href="/Company/company015">公司治理小組</a></li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                        </li>
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown4" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                ESG&#x5C08;&#x5340;
+                            </a>
+                                <ul class="dropdown-menu" aria-labelledby="navbarDropdown4">
+                                    <li><a class="dropdown-item" href="/Esg/esg001">永續經營</a></li>
+                                    <li><a class="dropdown-item" href="/Esg/esg002">員工照顧</a></li>
+                                    <li><a class="dropdown-item" href="/Esg/esg003">利害關係人</a></li>
+                                    <li><a class="dropdown-item" href="/Esg/esg004">&#x793E;&#x6703;&#x516C;&#x76CA;</a></li>
+                                    <li><a class="dropdown-item" href="/Esg/esg005">供應商管理</a></li>
+                                    <li><a class="dropdown-item" href="/Esg/esg006">&#x6C38;&#x7E8C;&#x5831;&#x544A;&#x66F8;</a></li>
+                                    <li><a class="dropdown-item" href="/Esg/esg007">智慧財產管理計畫</a></li>
+                                    <li><a class="dropdown-item" href="/Esg/esg008">職業安全</a></li>
+                                    <li><a class="dropdown-item" href="/Esg/esg009">溫室氣體排放量</a></li>
+                                </ul>
+                        </li>
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown5" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                &#x5DE5;&#x4F5C;&#x6A5F;&#x6703;
+                            </a>
+                            <ul class="dropdown-menu" aria-labelledby="navbarDropdown5">
+                                <li><a class="dropdown-item" href="/Careers/career101">&#x798F;&#x5229;&#x63AA;&#x65BD;</a></li>
+                                <li><a class="dropdown-item" href="/Careers/career103">&#x54E1;&#x5DE5;&#x6D3B;&#x52D5;</a></li>
+                                <li><a class="dropdown-item" href="/Careers/career102">&#x52A0;&#x5165;&#x5343;&#x9644;</a></li>
+                            </ul>
+                        </li>
+
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="/Cfprec/cf901">&#x54E1;&#x5DE5;&#x5C08;&#x5340;</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/Cfprec/cf902">&#x4F9B;&#x61C9;&#x5546;&#x5C08;&#x5340;</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/Cfprec/cf903">&#x806F;&#x7D61;&#x6211;&#x5011;</a>
+                        </li>
+
+                        <li class="nav-item dropdown">
+
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <i class="bi bi-globe" style="margin-right: 1px;"></i>
+                                <span>&#x8A9E;&#x8A00;</span>
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <a class="dropdown-item" href="/Home/ChangeLanguage?culture=zh-TW">繁體中文</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="/Home/ChangeLanguage?culture=en-US">English</a>
+                                </li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container-fluid p-0 m-0">
+        <main role="main" class="pb-3">
+            
+<style>
+    td {
+        height: 30px;
+    }
+</style>
+
+    <div class="container">
+        <div class="text-left">
+            <h6>&#x6708;&#x71DF;&#x6536;</h6>
+            <br />
+            <br />
+        </div>
+
+        <div>
+            <table class="table-sm table-bordered text-center mx-auto" style="width: 80%;">
+                <thead class="bg-light">
+                    <tr>
+                        <td class="text-center" style="width:50px"><strong>年度</strong></td>
+                        <td class="text-center" style="width:110px"><strong>2022</strong></td>
+                        <td class="text-center" style="width:110px"><strong>2023</strong></td>
+                        <td class="text-center" style="width:110px"><strong>2024</strong></td>
+                        <td class="text-center" style="width:110px"><strong>2025</strong></td>
+                        <td class="text-center" style="width:110px"><strong>2026</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-center"><strong>月份</strong></td>
+                        <td class="text-center"><strong>營業額(仟元)</strong></td>
+                        <td class="text-center"><strong>營業額(仟元)</strong></td>
+                        <td class="text-center"><strong>營業額(仟元)</strong></td>
+                        <td class="text-center"><strong>營業額(仟元)</strong></td>
+                        <td class="text-center"><strong>營業額(仟元)</strong></td>
+                    </tr>
+                </thead>
+                <tbody>
+
+                    <tr>
+                        <td class="text-center">元月</td>
+                        <td class="text-center">155,263</td>
+                        <td class="text-center">75,477</td>
+                        <td class="text-center">121,686</td>
+                        <td class="text-center">156,553</td>
+                        <td class="text-center">166,395</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">二月</td>
+                        <td class="text-center">172,206</td>
+                        <td class="text-center">103,855</td>
+                        <td class="text-center">104,033</td>
+                        <td class="text-center">134,535</td>
+                        <td class="text-center">156,968</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">三月</td>
+                        <td class="text-center">171,070</td>
+                        <td class="text-center">127,245</td>
+                        <td class="text-center">87,103</td>
+                        <td class="text-center">135,672</td>
+                        <td class="text-center">281,032</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">四月</td>
+                        <td class="text-center">154,130</td>
+                        <td class="text-center">91,153</td>
+                        <td class="text-center">144,454</td>
+                        <td class="text-center">132,788</td>
+                        <td class="text-center">170,183</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">五月</td>
+                        <td class="text-center">179,055</td>
+                        <td class="text-center">125,946</td>
+                        <td class="text-center">136,729</td>
+                        <td class="text-center">131,121</td>
+                        <td class="text-center">179,954</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">六月</td>
+                        <td class="text-center">161,200</td>
+                        <td class="text-center">133,510</td>
+                        <td class="text-center">124,136</td>
+                        <td class="text-center">128,001</td>
+                        <td class="text-center">216,837</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">七月</td>
+                        <td class="text-center">173,552</td>
+                        <td class="text-center">135,815</td>
+                        <td class="text-center">103,184</td>
+                        <td class="text-center">163,663</td>
+                        <td class="text-center">201,265</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">八月</td>
+                        <td class="text-center">154,367</td>
+                        <td class="text-center">128,644</td>
+                        <td class="text-center">122,988</td>
+                        <td class="text-center">173,625</td>
+                        <td class="text-center">271,758</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">九月</td>
+                        <td class="text-center">120,915</td>
+                        <td class="text-center">108,664</td>
+                        <td class="text-center">122,630</td>
+                        <td class="text-center">148,895</td>
+                        <td class="text-center">214,555</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">十月</td>
+                        <td class="text-center">95,067</td>
+                        <td class="text-center">72,525</td>
+                        <td class="text-center">100,837</td>
+                        <td class="text-center">149,396</td>
+                        <td class="text-center">232,332</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">十一月</td>
+                        <td class="text-center">127,981</td>
+                        <td class="text-center">150,722</td>
+                        <td class="text-center">173,426</td>
+                        <td class="text-center">182,968</td>
+                        <td class="text-center"></td>
+                    </tr>
+                    <tr>
+                        <td class="text-center">十二月</td>
+                        <td class="text-center">118,690</td>
+                        <td class="text-center">96,605</td>
+                        <td class="text-center">178,428</td>
+                        <td class="text-center">184,387</td>
+                        <td class="text-center"></td>
+                    </tr>
+                    <tr>
+                        <td class="text-center" style="font-size:16px"><strong>合計</strong></td>
+                        <td class="text-center" style="font-size:16px"><strong>1,783,495</strong></td>
+                        <td class="text-center" style="font-size:16px"><strong>1,350,162</strong></td>
+                        <td class="text-center" style="font-size:16px"><strong>1,519,633</strong></td>
+                        <td class="text-center" style="font-size:16px"><strong>1,821,605</strong></td>
+                        <td class="text-center" style="font-size:16px"><strong>2,091,279</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+            <br>
+            <br>
+        </div>
+    </div>
+
+
+        </main>
+    </div>
+
+    <footer class="border-top">
+
+        <div class="container">
+
+            <div style="display:flex; justify-content:space-between;">
+                <span>
+                    Copyrights &copy; 2025 All Rights Reserved By &#x5343;&#x9644;&#x7CBE;&#x5BC6;&#x80A1;&#x4EFD;&#x6709;&#x9650;&#x516C;&#x53F8;
+                </span>
+                <span>
+                    ✉️ cfp@cfprec.com.tw · 📞 +886-4-25588638 ·
+                </span>
+            </div>
+
+            <div style="display:flex; justify-content:space-between;">
+                <span>
+                    Terms of Use / <a class="text-white" style="text-decoration: underline;" href="/Home/Privacy">Privacy Policy</a> /
+                    <a class="text-white" style="text-decoration: underline;" href="https://www.chenfull.com.tw/">&#x5343;&#x9644;&#x5BE6;&#x696D;&#x80A1;&#x4EFD;&#x6709;&#x9650;&#x516C;&#x53F8;</a>
+                </span>
+                <span>
+                    📍 421012 &#x53F0;&#x4E2D;&#x5E02;&#x540E;&#x91CC;&#x5340;&#x540E;&#x79D1;&#x5357;&#x8DEF;28&#x865F;
+                </span>
+            </div>
+
+        </div>
+
+    </footer>
+
+    <script src="/lib/jquery/dist/jquery.min.js"></script>
+    <script src="/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/site.js?v=4q1jwFhaPaZgr8WAUSrux6hAuh0XDg9kPS3xIVq36I0"></script>
+    <script src="/js/navbar.js?v=HCXCjS0yBECnmNY6BvYe7qPDD30-0X2nrv-2mNSKBuY"></script>
+    
+</body>
+</html>

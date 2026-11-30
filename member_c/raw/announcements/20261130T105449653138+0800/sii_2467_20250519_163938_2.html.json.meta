@@ -1,0 +1,9 @@
+{
+  "market": "TWSE",
+  "period": "2025-05",
+  "record_id": "sii:2467:20250519:163938:2",
+  "source_name": "MOPS_ANNOUNCEMENT",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?step=2&firstin=true&year=114&month=5&seq_no=2&spoke_time=163938&spoke_date=20250519&co_id=2467&TYPEK=sii",
+  "retrieved_at": "2026-11-30T11:50:40+08:00",
+  "error": "The read operation timed out"
+}

@@ -1,0 +1,12 @@
+{
+  "stock_code": "6953",
+  "source_name": "ISSUER_IR",
+  "kind": "issuer_monthly",
+  "source_url": "https://www.gdauto.com.tw/investor-02-01",
+  "retrieved_at": "2026-11-30T09:24:17+08:00",
+  "source_file": "member_c/raw/revenue_scope/20261130T092417981315+0800/6953.html",
+  "original_sha256": "a4eb3283966b23afc9fa65e68783a2257df522ad38b48737c62a146cd8683154",
+  "redacted_fields": [
+    "meta csrf-token content"
+  ]
+}
