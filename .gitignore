@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Member A: local practice files and generated intermediate results.
+/local_tests/
+/data/processed/factories_step*.csv
+/data/processed/date_issues_step*.csv
+/data/processed/address_issues_step*.csv
+/data/processed/factories_needs_review.csv
+
+# Personal learning notes and duplicate field references stay on this computer.
+/environment_git_setup_notes.md
+/team_data_fields_quick_reference.md
+/docs/team_data_fields_draft_v0.1.txt
+/docs/team_data_fields_quick_reference.md
+/docs/images/duplicated_keep_japanese.png
