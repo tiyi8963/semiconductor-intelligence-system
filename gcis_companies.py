@@ -1,4 +1,4 @@
-"""依團隊交換規格 v0.1 擷取公司登記資料。需要 Python 3.9 以上。"""
+"""依團隊交換規格 v0.1 擷取公司登記資料。使用專案鎖定的 Pydantic 版本。"""
 
 import argparse
 import csv
@@ -16,6 +16,12 @@ from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 
+from pydantic import ValidationError
+
+from schemas import Company, CompanyIdentity, TAX_ID_PATTERN
+
+
+MASTER_FILE = Path(__file__).resolve().parent / "data" / "company_master.csv"
 API = "https://data.gcis.nat.gov.tw/od/data/api/5F64D864-61CB-4D0D-8AD9-492047CC1EA6"
 TAIPEI = timezone(timedelta(hours=8))
 REQUEST_INTERVAL = 1.0
@@ -222,10 +228,15 @@ def normalize(record, url, source_file, retrieved_at):
         "source_period": None,
         "retrieved_at": retrieved_at,
     }
-    for field in COLUMNS[:10]:
-        if clean_text(row[field]) is None:
-            issues.append(("missing_required", field))
     row["quality_flags"] = ";".join(dict.fromkeys(code for code, _ in issues)) or None
+    try:
+        Company.model_validate(row)
+    except ValidationError as error:
+        for detail in error.errors():
+            field = detail["loc"][0]
+            code = "missing_required" if clean_text(row.get(field)) is None else "invalid_field"
+            issues.append((code, field))
+        row["quality_flags"] = ";".join(dict.fromkeys(code for code, _ in issues))
     return row, issues
 
 
@@ -233,69 +244,82 @@ def write_json(path, content):
     path.write_text(json.dumps(content, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tax-id", nargs="+", metavar="統編", help="指定 8 位數公司統編，預設查詢 HackMD 的 15 家")
-    parser.add_argument("--out-dir", type=Path, default=Path("gcis_output"), help="輸出目錄")
-    args = parser.parse_args()
-    tax_ids = list(dict.fromkeys(args.tax_id or TAX_IDS))
-    if any(not re.fullmatch(r"[0-9]{8}", value) for value in tax_ids):
-        parser.error("統編須為 8 位半形數字，包含前導零")
+def research_tax_ids():
+    try:
+        file = MASTER_FILE.open(encoding="utf-8-sig", newline="")
+    except FileNotFoundError:
+        return list(TAX_IDS)
+    with file:
+        reader = csv.DictReader(file, strict=True)
+        fields = reader.fieldnames or []
+        if not set(CompanyIdentity.model_fields).issubset(fields) or len(fields) != len(set(fields)):
+            raise ValueError("共同名單標頭不符")
+        identifiers = []
+        stocks = set()
+        for row in reader:
+            if None in row or None in row.values():
+                raise ValueError("共同名單欄數與標頭不符")
+            identity = CompanyIdentity.model_validate(row)
+            if identity.company_tax_id in identifiers or identity.stock_code in stocks:
+                raise ValueError("共同名單的統編或股票代號重複")
+            identifiers.append(identity.company_tax_id)
+            stocks.add(identity.stock_code)
+        if len(identifiers) != len(TAX_IDS):
+            raise ValueError("共同名單應包含 15 家研究公司")
+        return identifiers
 
-    # 每次使用新的批次目錄，原始檔及歷次輸出皆可追溯。
-    batch = args.out_dir / now().strftime("%Y%m%d_%H%M%S_%f")
-    (batch / "raw").mkdir(parents=True, exist_ok=False)
-    clean_rows = []
-    review = []
-    checks = []
-    for tax_id in tax_ids:
-        stats = {"company_tax_id": tax_id, "raw_count": 0, "matched_count": 0,
-                 "duplicate_count": 0, "source_url": query_url(tax_id, 0)}
-        checks.append(stats)
-        candidates = {}
-        try:
-            for record, url, path, retrieved_at in collect(tax_id, batch, stats):
-                identifier = clean_text(record.get("Business_Accounting_NO"))
-                if identifier != tax_id:
-                    code = ("unmatched_company" if identifier and re.fullmatch(r"[0-9]{8}", identifier)
-                            else "invalid_identifier")
-                    review.append({"queried_tax_id": tax_id, "status": code, "source_file": path,
-                                   "source_record_id": identifier})
-                    continue
-                stats["matched_count"] += 1
-                key = json.dumps(record, sort_keys=True, ensure_ascii=False)
-                if key in candidates:
-                    stats["duplicate_count"] += 1
-                else:
-                    candidates[key] = normalize(record, url, path, retrieved_at)
-        except (RuntimeError, ValueError) as error:
-            status = "fetch_error" if isinstance(error, RuntimeError) else "invalid_response"
-            stats["status"] = status
-            stats["error"] = str(error)
-            review.append({"queried_tax_id": tax_id, "status": status, "message": str(error)})
-        else:
-            stats["status"] = "no_data" if not stats["raw_count"] else "no_match"
-            if stats["status"] == "no_data":
-                review.append({"queried_tax_id": tax_id, "status": "no_data"})
-            if len(candidates) > 1:
-                stats["status"] = "conflicting_duplicate"
-                for row, issues in candidates.values():
-                    review.append({"queried_tax_id": tax_id, "status": "conflicting_duplicate",
-                                   "record": row, "issues": issues})
-            elif len(candidates) == 1:
-                row, issues = next(iter(candidates.values()))
-                stats["status"] = "ok"
-                if issues:
-                    review.append({"queried_tax_id": tax_id, "status": "field_issue",
-                                   "record": row, "issues": issues})
-                    stats["status"] = "field_issue"
-                # 必填值齊全的記錄可交付，可空日期異常仍留旗標。
-                if not any(code == "missing_required" for code, _ in issues):
-                    clean_rows.append(row)
-        error_message = stats.get("error")
-        message = f"｜{error_message}" if error_message else ""
-        print(f"{tax_id} {stats['status']}{message}", flush=True)
 
+def process_company(tax_id, batch, clean_rows, review):
+    stats = {"company_tax_id": tax_id, "raw_count": 0, "matched_count": 0,
+             "duplicate_count": 0, "source_url": query_url(tax_id, 0)}
+
+    candidates = {}
+    try:
+        for record, url, path, retrieved_at in collect(tax_id, batch, stats):
+            identifier = clean_text(record.get("Business_Accounting_NO"))
+            if identifier != tax_id:
+                code = ("unmatched_company" if identifier and re.fullmatch(TAX_ID_PATTERN, identifier)
+                        else "invalid_identifier")
+                review.append({"queried_tax_id": tax_id, "status": code, "source_file": path,
+                               "source_record_id": identifier})
+                continue
+            stats["matched_count"] += 1
+            key = json.dumps(record, sort_keys=True, ensure_ascii=False)
+            if key in candidates:
+                stats["duplicate_count"] += 1
+            else:
+                candidates[key] = normalize(record, url, path, retrieved_at)
+    except (RuntimeError, ValueError) as error:
+        status = "fetch_error" if isinstance(error, RuntimeError) else "invalid_response"
+        stats["status"] = status
+        stats["error"] = str(error)
+        review.append({"queried_tax_id": tax_id, "status": status, "message": str(error)})
+    else:
+        stats["status"] = "no_data" if not stats["raw_count"] else "no_match"
+        if stats["status"] == "no_data":
+            review.append({"queried_tax_id": tax_id, "status": "no_data"})
+        if len(candidates) > 1:
+            stats["status"] = "conflicting_duplicate"
+            for row, issues in candidates.values():
+                review.append({"queried_tax_id": tax_id, "status": "conflicting_duplicate",
+                               "record": row, "issues": issues})
+        elif len(candidates) == 1:
+            row, issues = next(iter(candidates.values()))
+            stats["status"] = "ok"
+            if issues:
+                review.append({"queried_tax_id": tax_id, "status": "field_issue",
+                               "record": row, "issues": issues})
+                stats["status"] = "field_issue"
+            # 必填值齊全的記錄可交付，可空日期異常仍留旗標。
+            if not any(code in {"missing_required", "invalid_field"} for code, _ in issues):
+                clean_rows.append(row)
+    error_message = stats.get("error")
+    message = f"｜{error_message}" if error_message else ""
+    print(f"{tax_id} {stats['status']}{message}", flush=True)
+    return stats
+
+
+def write_outputs(batch, clean_rows, review, checks):
     with (batch / "companies.csv").open("w", encoding="utf-8-sig", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=COLUMNS)
         writer.writeheader()
@@ -310,7 +334,7 @@ def main():
         "依查詢統編精確匹配，完全相同的原始記錄去重。",
         "無法清洗的必要欄位或互相衝突的同統編記錄移入待確認。",
         "待確認筆數為清單項目數，同一項目可同時有多種異常。",
-        f"查詢公司數 {len(tax_ids)}",
+        f"查詢公司數 {len(checks)}",
         f"原始筆數 {sum(item['raw_count'] for item in checks)}",
         f"篩選後筆數（去重前） {sum(item['matched_count'] for item in checks)}",
         f"完全重複移除數 {sum(item['duplicate_count'] for item in checks)}",
@@ -327,6 +351,29 @@ def main():
     lines.extend(f"{item['company_tax_id']} 匹配 {item['matched_count']} 筆｜{item['status']}｜{item['source_url']}"
                  for item in checks)
     (batch / "quality_report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tax-id", nargs="+", metavar="統編", help="指定 8 位數公司統編，預設讀取 data/company_master.csv，缺檔時使用既有 15 家名單")
+    parser.add_argument("--out-dir", type=Path, default=Path("gcis_output"), help="輸出目錄")
+    args = parser.parse_args()
+    try:
+        tax_ids = list(dict.fromkeys(args.tax_id)) if args.tax_id else research_tax_ids()
+    except (OSError, ValueError, csv.Error) as error:
+        parser.error(f"無法讀取研究公司名單（{error}）")
+    if any(not re.fullmatch(TAX_ID_PATTERN, value) for value in tax_ids):
+        parser.error("統編須為 8 位半形數字，包含前導零")
+
+    # 每次使用新的批次目錄，原始檔及歷次輸出皆可追溯。
+    batch = args.out_dir / now().strftime("%Y%m%d_%H%M%S_%f")
+    (batch / "raw").mkdir(parents=True, exist_ok=False)
+    clean_rows = []
+    review = []
+    checks = []
+    for tax_id in tax_ids:
+        checks.append(process_company(tax_id, batch, clean_rows, review))
+    write_outputs(batch, clean_rows, review, checks)
     print(f"輸出目錄 {batch.resolve()}｜交付 {len(clean_rows)} 家｜待確認 {len(review)} 筆")
     return 1 if review else 0
 
