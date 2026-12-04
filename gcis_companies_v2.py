@@ -19,7 +19,7 @@ from typing import Any, Callable
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 SPEC_VERSION = "v0.1（依專案 schemas.py；HackMD 原文待核對）"
 API_URL = "https://data.gcis.nat.gov.tw/od/data/api/5F64D864-61CB-4D0D-8AD9-492047CC1EA6"
 TAIPEI = timezone(timedelta(hours=8))
@@ -27,6 +27,8 @@ PAGE_SIZE, MAX_SKIP, MAX_PAGES = 50, 500_000, 20
 MAX_RETRY_WAIT = 120
 TAX_ID = re.compile(r"[0-9]{8}")
 STOCK_CODE = re.compile(r"[0-9]{4}")
+BATCH_NAME = re.compile(r"([0-9]{8})[T_]([0-9]{6})_([0-9]{6})(?:[+-][0-9]{4})?")
+RAW_PAGE_NAME = re.compile(r"[0-9]{8}_[0-9]{1,6}\.json")
 MISSING = {"", "none", "null", "nan", "不詳", "-", "—", "–"}
 SECRET = re.compile(
     r'(?i)\b(?:j?sessionid|session[_-]id|access[_-]token|refresh[_-]token|'
@@ -600,7 +602,8 @@ def export_csv(path: Path, records: list[dict[str, Any]]) -> None:
 def generate_quality_report(batch: Path, mode: str, master_label: str, uses_project_schema: bool,
                             results: list[tuple[str, Acquisition, int]],
                             counts: Counter, flags: Counter, missing_fields: Counter,
-                            valid: list[dict[str, Any]], review: list[dict[str, Any]]) -> None:
+                            valid: list[dict[str, Any]], review: list[dict[str, Any]],
+                            offline_source: Path | None = None) -> None:
     status = Counter(result.status for _, result, _ in results)
     reasons = Counter(result.reason for _, result, _ in results if result.reason)
     times = sorted({p.retrieved_at for _, result, _ in results for p in result.pages if p.retrieved_at})
@@ -611,6 +614,7 @@ def generate_quality_report(batch: Path, mode: str, master_label: str, uses_proj
         f"交換規格版本：{SPEC_VERSION}", f"API 網址：{API_URL}",
         "提供機關：經濟部商業發展署。公司登記基本資料－應用一，政府資料開放授權條款第 1 版。",
         f"模式：{mode}　研究清單：{master_label}",
+        *([f"離線輸入目錄：{offline_source.resolve()}"] if offline_source is not None else []),
         f"欄位驗證：{'專案 schemas.py 與清洗規則' if uses_project_schema else '獨立版清洗及驗證規則'}",
         f"資料擷取時間範圍（UTC+8，頁面來源紀錄）：{(' 至 '.join((times[0], times[-1]))) if times else '無紀錄'}",
         f"預期研究公司數量（本批選取）：{len(results)}",
@@ -687,19 +691,48 @@ def load_project_validators() -> tuple[
     return validate_identity, validate_row
 
 
+def default_raw_dir(working_dir: Path, script_dir: Path) -> Path | None:
+    """優先使用專案原始資料；其次重播標準輸出位置中時間最新的批次。"""
+    for folder in dict.fromkeys((working_dir / "data/raw", script_dir / "data/raw")):
+        if folder.is_dir():
+            return folder
+
+    archives = (working_dir / "gcis_output", script_dir / "gcis_output", script_dir.parent / "gcis_output")
+    batches: list[tuple[tuple[str, ...], Path]] = []
+    for archive in dict.fromkeys(archives):
+        if not archive.is_dir():
+            continue
+        for batch in archive.iterdir():
+            timestamp = BATCH_NAME.fullmatch(batch.name)
+            raw = batch / "raw"
+            if timestamp and raw.is_dir() and any(
+                path.is_file() and RAW_PAGE_NAME.fullmatch(path.name) for path in raw.iterdir()
+            ):
+                batches.append((timestamp.groups(), raw))
+    latest = max(batches, key=lambda entry: entry[0], default=None)
+    return latest[1] if latest else None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("online", "offline"), required=True)
+    parser.add_argument("--mode", choices=("online", "offline"), default="offline",
+                        help="預設 offline，online 須明確指定才會連線")
     parser.add_argument("--tax-id", nargs="+", action="extend", metavar="統編")
-    parser.add_argument("--raw-dir", type=Path)
+    parser.add_argument("--raw-dir", type=Path, help="離線原始資料目錄，預設 data/raw 或最近的歷史批次")
     parser.add_argument("--out-dir", type=Path, default=Path("gcis_output"))
     parser.add_argument("--master", type=Path, help="共同名單，預設 data/company_master.csv 或 company_master.csv")
     parser.add_argument("--timeout", type=float, default=15)
     parser.add_argument("--interval", type=float, default=1)
     parser.add_argument("--attempts", type=int, default=3, help="總嘗試次數，範圍 1 到 6")
     args = parser.parse_args(argv)
-    if args.mode == "offline" and (args.raw_dir is None or not args.raw_dir.is_dir()):
-        parser.error("offline 模式須以 --raw-dir 指定現有目錄。")
+    if args.mode == "offline":
+        if args.raw_dir is None:
+            try:
+                args.raw_dir = default_raw_dir(Path.cwd(), Path(__file__).resolve().parent)
+            except OSError as exc:
+                parser.error(f"無法搜尋原始資料目錄：{exc}")
+        if args.raw_dir is None or not args.raw_dir.is_dir():
+            parser.error("找不到離線原始資料。請放在 data/raw，或用 --raw-dir 指定既有批次的 raw 目錄。")
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("--timeout 須為正數。")
     if not math.isfinite(args.interval) or args.interval < 1 or not 1 <= args.attempts <= 6:
@@ -762,11 +795,14 @@ def main(argv: list[str] | None = None) -> int:
         export_json(batch / "companies.json", valid)
         export_json(batch / "needs_review.json", review)
         generate_quality_report(batch, args.mode, master_label, validate_row is not None, results, counts, flags,
-                                missing_fields, valid, review)
+                                missing_fields, valid, review,
+                                offline_source=args.raw_dir if args.mode == "offline" else None)
     except (OSError, ValueError) as exc:
         print(f"批次輸出或原始檔讀取失敗（{type(exc).__name__}）：{exc}", file=sys.stderr)
         return 1
     print(f"批次輸出：{batch.resolve()}")
+    if args.mode == "offline":
+        print(f"離線原始資料：{args.raw_dir.resolve()}")
     has_unresolved = any(entry["kind"] == "record" or entry["status"] != "success" for entry in review)
     return 1 if has_unresolved else 0
 
