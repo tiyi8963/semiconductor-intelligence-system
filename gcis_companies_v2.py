@@ -18,6 +18,8 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlsplit
 
+BASE_DIR = Path(__file__).resolve().parent
+OUTPUT_DIR = BASE_DIR / "gcis_output"
 
 VERSION = "2.0.1"
 SPEC_VERSION = "v0.1（依專案 schemas.py；HackMD 原文待核對）"
@@ -719,7 +721,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="預設 offline，online 須明確指定才會連線")
     parser.add_argument("--tax-id", nargs="+", action="extend", metavar="統編")
     parser.add_argument("--raw-dir", type=Path, help="離線原始資料目錄，預設 data/raw 或最近的歷史批次")
-    parser.add_argument("--out-dir", type=Path, default=Path("gcis_output"))
+    parser.add_argument("--out-dir", type=Path, default=OUTPUT_DIR)
     parser.add_argument("--master", type=Path, help="共同名單，預設 data/company_master.csv 或 company_master.csv")
     parser.add_argument("--timeout", type=float, default=15)
     parser.add_argument("--interval", type=float, default=1)
