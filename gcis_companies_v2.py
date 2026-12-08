@@ -717,8 +717,8 @@ def default_raw_dir(working_dir: Path, script_dir: Path) -> Path | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("online", "offline"), default="offline",
-                        help="預設 offline，online 須明確指定才會連線")
+    parser.add_argument("--mode", choices=("online", "offline"), default="online",
+                        help="預設 online，offline 為離線資料清洗")
     parser.add_argument("--tax-id", nargs="+", action="extend", metavar="統編")
     parser.add_argument("--raw-dir", type=Path, help="離線原始資料目錄，預設 data/raw 或最近的歷史批次")
     parser.add_argument("--out-dir", type=Path, default=OUTPUT_DIR)
