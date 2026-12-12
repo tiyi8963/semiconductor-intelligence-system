@@ -1,0 +1,8 @@
+{
+  "stock_code": "3551",
+  "source_name": "ISSUER_IR",
+  "kind": "issuer_monthly",
+  "source_url": "https://www.sht.com.tw/webc/html/investors/04.aspx",
+  "retrieved_at": "2026-11-30T09:24:18+08:00",
+  "source_file": "member_c/raw/revenue_scope/20261130T092417981315+0800/3551.html"
+}

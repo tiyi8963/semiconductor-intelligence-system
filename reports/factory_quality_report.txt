@@ -1,0 +1,112 @@
+﻿成員 A：工廠資料清洗品質報告
+檢查結果：PASS
+清洗執行時間：2026-11-30T23:59:48+08:00
+
+一、來源追溯
+官方資料集：https://data.gov.tw/dataset/6569
+實際下載網址：https://serv.gcis.nat.gov.tw/RDownLoad/Data/statistical/%E7%94%9F%E7%94%A2%E4%B8%AD%E5%B7%A5%E5%BB%A0%E6%B8%85%E5%86%8A.zip
+保存的來源檔：data/raw/factory_register_verified_20261130_015832.zip
+ZIP 內原始檔名：11510.csv
+本次同版資料擷取時間：2026-11-30T01:58:33+08:00
+來源說明：擷取時間為本次重新下載同內容資料的實際時間，不是最初下載時間。官方未明確標示實際快照截止日與期別，不依檔名推定。
+來源 CSV 指紋：e11fef3d143a7d1fc23c3578e2e71d2b1be022c7c63d8e76991d77007bb1f770
+
+二、資料筆數
+原始全產業工廠紀錄：101527 筆
+研究範圍內來源紀錄：34 筆
+研究範圍外、不納入本次分析：101493 筆
+第三步輸入紀錄：34 筆
+本次輸出紀錄：34 筆
+輸出公司數：15 家
+輸出欄位數：23 欄
+本步驟刪除工廠紀錄：0 筆；未因日期缺少而刪除工廠。
+輸出檔案：data/processed/factories.csv
+
+三、最終檢查
+PASS | 15 家公司全數匹配
+PASS | 沒有研究範圍外的公司
+PASS | 輸出為 15 家研究公司
+PASS | 輸出筆數與來源篩選筆數一致
+PASS | 工廠登記編號與來源清單一致
+PASS | 必填欄位沒有空白
+PASS | 研究公司統編格式正確
+PASS | 工廠登記主體統編格式正確
+PASS | 沒有重複工廠登記編號
+PASS | 沒有整列完全重複
+PASS | 第一版採用相同統編匹配
+PASS | 沒有未處理的品質標記
+PASS | 來源 ZIP 指紋與下載紀錄相符
+PASS | 來源曾核對與工作版本內容相同
+PASS | registration_date 格式與日期範圍正確
+PASS | registration_date 有原始日期者未遺失轉換結果
+PASS | registration_date 原始空白沒有被猜填
+PASS | establishment_approval_date 格式與日期範圍正確
+PASS | establishment_approval_date 有原始日期者未遺失轉換結果
+PASS | establishment_approval_date 原始空白沒有被猜填
+
+四、必填欄位空白筆數
+company_tax_id | 0
+factory_operator_tax_id | 0
+factory_registration_id | 0
+factory_name | 0
+address_raw | 0
+address_clean | 0
+registration_status | 0
+source_name | 0
+source_url | 0
+source_file | 0
+source_record_id | 0
+retrieved_at | 0
+
+五、允許空白與需要說明的欄位
+establishment_approval_date_raw | 空白 29 筆
+establishment_approval_date | 空白 29 筆
+registration_date | 空白 0 筆
+county_city | 空白 0 筆
+district | 空白 0 筆
+industry_raw | 空白 0 筆
+products_raw | 空白 0 筆
+source_as_of | 空白 34 筆
+source_period | 空白 34 筆
+設立核准日期的 29 筆空白為來源未提供，保留空白，沒有拿登記核准日期代填。
+source_as_of 與 source_period 缺少可靠依據，因此留空，並非漏做欄位。
+未確認欄位不填 0、不填今天，也不把檔案修改時間當來源擷取時間。
+
+六、各公司工廠紀錄數
+84355899 | 弘塑 | 1 筆
+30901647 | 辛耘 | 2 筆
+07618057 | 志聖 | 3 筆
+33838628 | 均豪 | 2 筆
+53186146 | 均華 | 2 筆
+97015768 | 萬潤 | 3 筆
+12858252 | 京鼎 | 2 筆
+16394917 | 瑞耘 | 1 筆
+16044341 | 世禾 | 6 筆
+22101002 | 鈦昇 | 1 筆
+75940820 | 公準 | 4 筆
+83599094 | 千附精密 | 1 筆
+12613876 | 華景電 | 3 筆
+80112843 | 宏碩系統 | 2 筆
+47086838 | 家碩 | 1 筆
+
+七、縣市工廠紀錄數
+新竹縣 | 9 筆
+高雄市 | 6 筆
+臺中市 | 5 筆
+苗栗縣 | 5 筆
+臺南市 | 5 筆
+新北市 | 2 筆
+新竹市 | 2 筆
+
+八、登記狀態
+生產中 | 34 筆
+
+九、資料使用範圍
+只包含共同名單 15 家公司以相同統編匹配的工廠登記，不含未建立對照的分公司或子公司。
+工廠可能另有其他產業用途，不能把每筆都稱為半導體專用工廠。
+這是保存版本的工廠名錄快照，不能當成所有歷年工廠或全球全部工廠。
+地址依目前 34 筆資料的 7 縣市、18 行政區對照整理；新增地區需再核對。
+地址整理是文字處理，沒有地理編碼，不代表已驗證實際座標。
+industry_raw、products_raw 等原始欄位保留原樣，不任意拆分或改寫。
+不推論未公開的實際供應交易關係。
+CSV 不保存資料型態，重新讀取識別碼時必須指定字串。

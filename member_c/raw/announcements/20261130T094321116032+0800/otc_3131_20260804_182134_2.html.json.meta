@@ -1,0 +1,9 @@
+{
+  "market": "TPEX",
+  "period": "2026-08",
+  "record_id": "otc:3131:20260804:182134:2",
+  "source_name": "MOPS_ANNOUNCEMENT",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?step=2&firstin=true&year=115&month=8&seq_no=2&spoke_time=182134&spoke_date=20260804&co_id=3131&TYPEK=otc",
+  "retrieved_at": "2026-11-30T10:11:59+08:00",
+  "error": "The read operation timed out"
+}

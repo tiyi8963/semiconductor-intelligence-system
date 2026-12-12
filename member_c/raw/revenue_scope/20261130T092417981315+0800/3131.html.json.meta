@@ -1,0 +1,8 @@
+{
+  "stock_code": "3131",
+  "source_name": "ISSUER_IR",
+  "kind": "issuer_monthly",
+  "source_url": "https://www.gptc.com.tw/investors/Investros/",
+  "retrieved_at": "2026-11-30T09:24:18+08:00",
+  "error": "HTTP Error 502: Bad Gateway"
+}

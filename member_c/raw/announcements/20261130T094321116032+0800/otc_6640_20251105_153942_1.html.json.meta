@@ -1,0 +1,9 @@
+{
+  "market": "TPEX",
+  "period": "2025-11",
+  "record_id": "otc:6640:20251105:153942:1",
+  "source_name": "MOPS_ANNOUNCEMENT",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?step=2&firstin=true&year=114&month=11&seq_no=1&spoke_time=153942&spoke_date=20251105&co_id=6640&TYPEK=otc",
+  "retrieved_at": "2026-11-30T09:44:07+08:00",
+  "source_file": "member_c/raw/announcements/20261130T094321116032+0800/otc_6640_20251105_153942_1.html"
+}

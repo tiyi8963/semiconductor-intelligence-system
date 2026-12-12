@@ -1,0 +1,8 @@
+{
+  "market": "TPEX",
+  "source_name": "TPEX_REVENUE",
+  "kind": "openapi",
+  "source_url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O",
+  "retrieved_at": "2026-11-30T09:05:05+08:00",
+  "source_file": "member_c/raw/revenue/20261130T090345273301+0800/TPEX_openapi.json"
+}

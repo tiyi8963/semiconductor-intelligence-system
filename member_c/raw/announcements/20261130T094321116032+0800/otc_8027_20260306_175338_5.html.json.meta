@@ -1,0 +1,9 @@
+{
+  "market": "TPEX",
+  "period": "2026-03",
+  "record_id": "otc:8027:20260306:175338:5",
+  "source_name": "MOPS_ANNOUNCEMENT",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?step=2&firstin=true&year=115&month=3&seq_no=5&spoke_time=175338&spoke_date=20260306&co_id=8027&TYPEK=otc",
+  "retrieved_at": "2026-11-30T09:57:27+08:00",
+  "source_file": "member_c/raw/announcements/20261130T094321116032+0800/otc_8027_20260306_175338_5.html"
+}

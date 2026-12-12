@@ -1,0 +1,9 @@
+{
+  "market": "TWSE",
+  "period": "2026-07",
+  "record_id": "sii:3413:20260717:173154:1",
+  "source_name": "MOPS_ANNOUNCEMENT",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?step=2&firstin=true&year=115&month=7&seq_no=1&spoke_time=173154&spoke_date=20260717&co_id=3413&TYPEK=sii",
+  "retrieved_at": "2026-11-30T10:10:25+08:00",
+  "source_file": "member_c/raw/announcements/20261130T094321116032+0800/sii_3413_20260717_173154_1.html"
+}

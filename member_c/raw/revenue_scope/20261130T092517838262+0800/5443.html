@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><!-- InstanceBegin template="/Templates/layout.dwt" codeOutsideHTMLIsLocked="false" -->
+<head>
+    <title>財務資訊 - 投資人專區 - GPM 均豪精密</title>
+    <meta name="title" content="財務資訊 - 投資人專區 - GPM 均豪精密" />
+    <meta name="description" content="均豪精密工業成立於1978年，自創「GPM」自有品牌，於1998年在台灣證券交易所掛牌上櫃。" />
+    <link rel="image_src" type="image/jpeg" href="https://www.gpmcorp.com.tw/favicon.ico" />
+    <meta property="og:title" content="財務資訊 - 投資人專區 - GPM 均豪精密" />
+    <meta property="og:description" content="均豪精密工業成立於1978年，自創「GPM」自有品牌，於1998年在台灣證券交易所掛牌上櫃。" />
+    <meta property="og:image" content="https://www.gpmcorp.com.tw/favicon.ico" />
+    <meta property="og:url" content="https://www.gpmcorp.com.tw/investors_finance.php" />
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+
+<link href="css/layout.css" rel="stylesheet" type="text/css" />
+<link rel="stylesheet" href="font-awesome-4.7.0/css/font-awesome.min.css">
+<script type="text/javascript" src="scripts/jquery-3.6.0.min.js"></script>
+<script type="text/javascript" src="scripts/page_scripts/page_scripts.js"></script>
+
+<!--共用之JavaScript -->
+<script language="javascript" type="text/javascript" src="scripts/website/base.js"></script>
+
+<!-- csrf Base Scripts -->
+<meta name="_csrf" content="CSRFP-Token"/>
+<script type="text/javascript" src="scripts/website/base_csrf.js"></script>
+
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-63119755-1"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'UA-63119755-1');
+</script>
+
+<link href="css/page.css" rel="stylesheet" type="text/css">
+<link href="scripts/pagemenuHorizontalScroll/horizontalScroll.css" rel="stylesheet" type="text/css">
+<script type="text/javascript" src="scripts/pagemenuHorizontalScroll/horizontalScroll.js"></script>
+<script>console.log(666);</script>
+<!-- InstanceBeginEditable name="doctitle" -->
+<!-- InstanceEndEditable -->
+<!-- InstanceBeginEditable name="head" -->
+<!-- 使用 Chart.js 處理營收分析圖表 -->
+<script type="text/javascript" src="scripts/chart.js-3.2.1/dist/chart.js"></script>
+<!-- 使用 Slick 輪播套件 -->
+<link rel="stylesheet" href="scripts/slick-master/slick/slick.css">
+<script type="text/javascript" src="scripts/slick-master/slick/slick.js"></script>
+<script type="text/javascript" src="scripts/page_scripts/investors_finance.js"></script>
+<script type="text/javascript" src="scripts/page_scripts/investors_finance_chart.js"></script>
+<!-- InstanceEndEditable -->
+</head>
+<body ondragstart="return false" onselectstart="return false" onContextMenu="return false"> <noscript></noscript>
+<!--header-->
+
+<header>
+	<div class="top_bar">
+        <div class="language fadeIn_base">
+            <img class="icon_earth" src="images/layout/icon_earth.png" />
+            <!-- 語言切換區塊 -->
+            <a class="lt focus" href="index.php">繁體中文</a><span class="slash">/</span><a class="lt" href="en/index.php">English</a>
+        </div>
+    </div>
+	<div class="botton_bar fadeIn_base">
+    	<a class="logo" href="index.php"><img src="images/layout/logo.png" /></a>
+    	<div class="mobile_btn"><p></p><p></p><p></p></div>
+        <div class="menu">
+            <!-- 關於我們選單 -->
+        	<div class="link">
+            	<a href="about_group.php">關於我們</a>
+                <div class="links_box">
+                                	<a href="about_group.php">均豪集團</a>
+                                	<a href="about_governance_history.php">公司治理</a>
+                                	<a href="about_core_value.php">核心價值</a>
+                                	<a href="about_related_enterprise.php">關係企業</a>
+                                	<a href="about_g2c_league.php">G2C+策略聯盟</a>
+                                	<a href="about_certification.php">相關認證</a>
+                                </div>
+            </div>
+            <!-- 產品技術選單 -->
+            <div class="link">
+            	<a href="products.php">產品技術</a>
+                <div class="links_box">
+                                	<a href="products.php">產品專區</a>
+                                	<a href="products_service_team.php">技術服務</a>
+                                </div>
+            </div>
+            <!-- 企業永續選單 -->
+            <div class="link">
+            	<a href="enterprise_sustainable.php">企業永續</a>
+                <div class="links_box">
+                                	<a href="enterprise_sustainable.php">永續管理</a>
+                                	<a href="enterprise_management.php">ESG大事記</a>
+                                	<a href="enterprise_society.php">社會參與</a>
+                                	<a href="enterprise_environment_protect.php">環境永續</a>
+                                	<a href="enterprise_human_rights.php">人權管理</a>
+                                	<a href="enterprise_honesty.php">誠信經營</a>
+                                	<a href="enterprise_risk.php">風險管理</a>
+                                	<a href="enterprise_intellectual_property.php">智慧財產管理</a>
+                                	<a href="enterprise_info_security.php">資訊安全</a>
+                                	<a href="enterprise_supply_chain.php">永續供應鏈</a>
+                                	<a href="enterprise_stakeholder_contact.php">利害關係人專區</a>
+                                </div>
+            </div>
+            <!-- 節能減碳選單 -->
+            <div class="link">
+            	<a href="sustainability_1.php">節能減碳</a>
+                <div class="links_box">
+                                	<a href="sustainability_1.php">溫室氣體</a>
+                                	<a href="sustainability_2.php">節能應對</a>
+                                	<a href="sustainability_3.php">太陽光電系統</a>
+                                </div>
+            </div>
+            <!-- 生活職涯選單 -->
+            <div class="link">
+            	<a href="workplace_welfare.php">生活職涯</a>
+                <div class="links_box">
+                	                        <a href="workplace_welfare.php">福利</a>
+                                            <a href="workplace_learn.php">學習發展</a>
+                                            <a href="workplace_employee.php">員工溝通與平衡生活</a>
+                                            <a href="workplace_join.php">加入均豪</a>
+                                    </div>
+            </div>
+            <!-- AI創作獎選單 -->
+            <div class="link">
+            	<a href="Ai_creation_award.php">AI創作獎</a>
+                <div class="links_box">
+                	                        <a href="Ai_creation_award.php">獎項及相關說明</a>
+                                            <a href="Ai_creation_award_awarded.php">獲獎名單</a>
+                                            <a href="Ai_test2026.php">活動花絮</a>
+                                    </div>
+            </div>
+            <!-- 最新消息與投資人專區 -->
+            <a class="link" href="news_list.php">最新消息</a>
+            <div class="link">
+            	<a href="investors_finance.php">投資人專區</a>
+                <div class="links_box">
+                	                        <a href="investors_finance.php">財務資訊</a>
+                                            <a href="investors_major_shareholder.php">主要股東</a>
+                                            <a href="investors_shareholders_meeting.php">股東專欄</a>
+                                            <a href="investors_dividend.php">股利分派</a>
+                                            <a href="investors_contact.php">投資人聯絡窗口</a>
+                                    </div>
+            </div>
+            <!-- 聯絡我們 -->
+            <div class="link">
+            	<a href="contact_form.php">聯絡我們</a>
+                <div class="links_box">
+                	                        <a href="contact_factory.php">廠區據點</a>
+                                            <a href="contact_form.php">聯絡我們</a>
+                                    </div>
+            </div>
+            <!-- 社群連結 -->
+            <a class="fb" href="https://www.facebook.com/gpm1978/" target="blank"><img src="images/layout/icon_fb.png" /></a>
+            <a class="yt" href="https://www.youtube.com/channel/UC-ndJotSTZdPXdSNcVeWtNg/featured" target="blank"><img src="images/layout/icon_yt.png" /></a>
+            <a class="ig" href="https://www.instagram.com/gpm_1978/" target="blank"><img src="images/layout/icon_ig.png" /></a>
+        </div>
+	</div>
+</header>
+<div class="wrapper">
+<!-- InstanceBeginEditable name="Edit" -->
+	<!--渲染 Banner、路徑與核心文案-->
+    <div class="banner_box" style="background-image:url(downloads/page_content/10000/1000/W/2021111214394711.jpg);">
+    							<div class="content_box fadeIn_base">
+        							<h1>投資人專區</h1>
+        							<p>累積40多年經驗，均豪致力於智慧製造領域，打造智慧機械平台，提供顧問諮詢、研發、智動化設備、半導體封裝製程的相關設備</p>
+    							</div>
+    						</div>    <div class="page_info page_menu_check">
+								<div class="content_box">
+									<div class="label fadeIn_base">
+										<a class="page_name fa fa-angle-right" href="index.php">首頁</a>
+										<a class="page_name fa fa-angle-right" href="investors_finance.php">投資人專區</a><p class="page_name">財務資訊</p></div>
+									<div class="page_menu">
+										<div class="hor_flex">
+											<div class="select_box_01"><div class="display_area fadeIn_base">財務資訊<i class="fa fa-angle-down" aria-hidden="true"></i></div><div class="select_box"><a href="investors_finance.php">財務資訊</a><a href="investors_major_shareholder.php">主要股東</a><a href="investors_shareholders_meeting.php">股東專欄</a><a href="investors_dividend.php">股利分派</a><a href="investors_contact.php">投資人聯絡窗口</a></div>
+											</div><div class="hor_box">
+												<div class="range"><a class="select_ap fadeIn_base focus" href="#ap01">財務資訊</a>
+                            									 <a class="select_ap fadeIn_base invfinanceShowStatus" style="display:none;" href="#ap02">月營收報告</a></div>
+											</div></div>
+									</div>
+								</div>
+							</div>    
+        <script language="javascript">
+	$("a.invfinanceShowStatus").show();	// 顯示月營收報告連結
+	</script>
+        
+    
+    <a class="anchor_point" id="ap01"></a>
+    <!-- 重點區塊：財務資訊 (季報/年報) -->
+    <div class="content_box content_word card_display fadeInBoxOrder">
+    	<h5 class="fadeIn_base fadeIn_no00">財務資訊</h5>
+        <p class="fadeIn_base fadeIn_no00">將提供均豪精密各季度財務報表，下載檔案後並供投資人進行瀏覽。</p>
+        <div class="content_mark slide_box fadeIn_base fadeIn_no01">
+        	<div class="slide_block hidden_slide">
+                            <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2026 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/lw/20260512103621_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/lH/20260814163957_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/lg/20261109084516_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2025 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/lY/20250527091622_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/lB/20250814092743_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/lI/20251229140737_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/lD/20260311132704_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/la/20260311132740_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2024 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/oJ/20240509094826_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/l6/20240813095520_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/ly/20241112100749_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/lo/20250305143456_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/ll/20250305143635_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2023 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/oE/20230510144638_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/ou/20230908091824_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/ob/20231109151218_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/os/20240826131908_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/oQ/20240826131936_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2022 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/oz/20220630150434_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/oU/20220816131326_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/or/20221227152243_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/on/20230303110838_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/oP/20230303111029_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2021 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/y/20210902133559_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/o/20210902133615_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/oG/20220107161926_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/oi/20220630145854_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/ov/20220630150148_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2020 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/Y/20210902133338_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/k/20210902133405_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/W/20210902133422_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/B/20210902133449_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/1/20210902133508_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2019 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/G/20210902133109_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/S/20210902133133_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/I/20210902133156_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/D/20210902133218_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/a/20210902133303_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2018 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/w/20210902121634_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/e/20210902121656_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/4/20210902121710_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/V/20210902121819_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/p/20210902121836_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2017 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/H/20210902120251_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/g/20210902121008_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/M/20210902121041_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/X/20210902121247_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/yl/20210902121544_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2016 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/q/20210902115541_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/C/20210902115555_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/2/20210902115616_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/t/20210902115632_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/yo/20210902115735_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2015 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/d/20210902114644_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/A/20210902115348_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/i/20210902115432_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/v/20210902115502_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/z/20210902115515_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2014 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/x/20210902110140_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/m/20240530103338_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/L/20210902110706_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/j/20210902110812_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/U/20210902110844_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2013 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/r/20210902134145_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/n/20210902134201_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/P/20210902134218_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/E/20210902134235_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/7/20210902134255_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2012 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/O/20210902111719_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/R/20210902111810_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/T/20210902111912_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/u/20210902111956_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(個體)                                                <a class="download" href="downloads/files/10000/1000/b/20210902112101_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2011 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/9/20210902112146_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/N/20210902112227_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/s/20210902112257_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/J/20210902112417_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">財務報告                                                <a class="download" href="downloads/files/10000/1000/F/20210902112655_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                <div class="mark_data">
+                	<div class="card_con finance_box">
+                    	<div class="investors_year">2010 年度</div>
+                                                <div class="investors_season">第一季(合併)                                                <a class="download" href="downloads/files/10000/1000/K/20210902112740_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第二季(合併)                                                <a class="download" href="downloads/files/10000/1000/h/20210902112817_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第三季(合併)                                                <a class="download" href="downloads/files/10000/1000/f/20210902113748_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">第四季(合併)                                                <a class="download" href="downloads/files/10000/1000/y6/20210902114058_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                                <div class="investors_season">財務報告                                                <a class="download" href="downloads/files/10000/1000/yy/20210902114407_ch.pdf" target="_blank"><i class="fa fa-cloud-download" aria-hidden="true"></i>下載</a>
+                                                </div>
+                                            </div>
+                </div>
+			                
+            </div>
+            <div class="slide_left_btn" style="opacity:.1"><i class="fa fa-chevron-left" aria-hidden="true"></i></div>
+            <div class="slide_right_btn"><i class="fa fa-chevron-right" aria-hidden="true"></i></div>
+    	</div>
+    </div>
+    
+    <!-- 區塊：月營收報告分析 -->
+        <a class="anchor_point" id="ap02"></a>
+    <div class="content_box content_word">
+    	<h5 class="fadeIn_base">月營收報告</h5>
+        <p class="fadeIn_base">將提供均豪精密各月營收資訊，供投資人進行瀏覽。<br>單位：新台幣仟元</p>
+        
+            
+        <style>
+        /*#myChart { max-width: 767px; }*/
+        canvas#myChart { width: 100%; max-height: 429px; }
+        </style>
+        <!-- 營收趨勢圖表區塊 (數據由 Chart.js 渲染) -->
+        <div class="chart_box fadeIn_base">
+        	<div class="chart_data"><h5>2026年每月營收報告</h5><span class="year_point_01" cdata="0" cdataType="true" cdataTitle="2026">2026</span><span class="year_point_02" cdata="1" cdataType="true" cdataTitle="2025">2025</span></div>
+            <div class="chart_image">
+                <div style="font-size: 12px; color: gray; text-align: right;">(仟元)</div>
+                <canvas id="myChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- 月營收細項表格 -->
+        <div class="flexible_block">
+          <div class="finance_data hidden_slide fadeIn_base con_right con_average">
+        	<table style="table-layout:auto">
+            	<thead>
+                	<tr>
+                    	<th width="85px">月份</th>
+                        <th>2026</th>
+                        <th>2025</th>
+                        <th class="most">本月與去年同期增減比率</th>
+                        <th class="most">本年累計與去年累計增減比例</th>
+                    </tr>
+                </thead>
+                <tbody>
+                                	<tr>
+                    	<td>01</td>
+                        <td>269,435</td>
+                        <td>284,859</td>
+                        <td>-5.41</td>
+                        <td>-5.41</td>
+                    </tr>
+                                	<tr>
+                    	<td>02</td>
+                        <td>353,653</td>
+                        <td>299,673</td>
+                        <td>18.01</td>
+                        <td>6.60</td>
+                    </tr>
+                                	<tr>
+                    	<td>03</td>
+                        <td>405,056</td>
+                        <td>247,026</td>
+                        <td>63.97</td>
+                        <td>23.64</td>
+                    </tr>
+                                	<tr>
+                    	<td>04</td>
+                        <td>422,226</td>
+                        <td>339,298</td>
+                        <td>24.44</td>
+                        <td>23.87</td>
+                    </tr>
+                                	<tr>
+                    	<td>05</td>
+                        <td>255,519</td>
+                        <td>454,400</td>
+                        <td>-43.77</td>
+                        <td>4.96</td>
+                    </tr>
+                                	<tr>
+                    	<td>06</td>
+                        <td>466,277</td>
+                        <td>518,630</td>
+                        <td>-10.09</td>
+                        <td>1.32</td>
+                    </tr>
+                                	<tr>
+                    	<td>07</td>
+                        <td>837,103</td>
+                        <td>315,168</td>
+                        <td>165.61</td>
+                        <td>22.38</td>
+                    </tr>
+                                	<tr>
+                    	<td>08</td>
+                        <td>620,014</td>
+                        <td>542,052</td>
+                        <td>14.38</td>
+                        <td>20.93</td>
+                    </tr>
+                                	<tr>
+                    	<td>09</td>
+                        <td>662,387</td>
+                        <td>426,945</td>
+                        <td>55.15</td>
+                        <td>25.19</td>
+                    </tr>
+                                	<tr>
+                    	<td>10</td>
+                        <td>716,168</td>
+                        <td>316,866</td>
+                        <td>126.02</td>
+                        <td>33.72</td>
+                    </tr>
+                                	<tr>
+                    	<td>11</td>
+                        <td></td>
+                        <td>369,751</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                                	<tr>
+                    	<td>12</td>
+                        <td></td>
+                        <td>555,159</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                                    <tr>
+                    	<td>合計</td>
+                        <td>5,007,838</td>
+                        <td>4,669,827</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+          </div>
+          <!-- 展開/收起按鈕 -->
+          <div class="button_btn_box" style="padding-top:10px">
+			<button class="open_btn" style="display: none;"><i class="fa fa-angle-up" aria-hidden="true"></i> 收起</button>
+			<button class="open_btn" style=""><i class="fa fa-angle-down" aria-hidden="true"></i> 展開</button>
+		  </div>
+        </div>
+    </div>
+	    
+    <!-- 常用投資人外部連結區塊 -->
+    <div class="content_box content_mark fadeInBox">
+    	<a href="https://mops.twse.com.tw/mops/web/t05st01" class="mark_data fadeIn_base" target="blank"><div class="icon"><img src="images/page/investors_icon_01.png" border="0"></div><div class="word">Important Message<p>重大訊息</p></div></a>
+        <a href="https://www.tpex.org.tw//web/stock/aftertrading/daily_trading_info/st43.php?l=zh-tw" class="mark_data fadeIn_base" target="blank"><div class="icon"><img src="images/page/investors_icon_02.png" border="0"></div><div class="word">Stock Price Inquiry<p>股價查詢</p></div></a>
+        <a href="https://mops.twse.com.tw/mops/web/t146sb05" class="mark_data fadeIn_base" target="blank"><div class="icon"><img src="images/page/investors_icon_03.png" border="0"></div><div class="word">Public Information Observatory<p>公開資訊觀測站</p></div></a>
+    </div>
+    
+<!-- InstanceEndEditable -->
+</div>
+
+
+<!--Footer-->
+<!-- 
+    頁面頁尾 (page_footer.php)
+    負責顯示底部導覽選單、公司聯繫資訊、社群連結及版權宣告。
+-->
+<footer>
+	<div class="top_menu">
+    	<div class="fmbox fadeIn_base">
+        	<!-- 產品技術與底部選單 -->
+        	<div class="omb">
+            	<a class="link" href="products.php">產品技術</a>
+                                        <a class="link" href="products.php">產品專區</a>
+                                        <a class="link" href="products_service_team.php">技術服務</a>
+                            </div>
+            <!-- 企業永續 -->
+            <div class="omb">
+            	<a class="link" href="enterprise_sustainable.php">企業永續</a>
+                                        <a class="link" href="enterprise_sustainable.php">永續管理</a>
+                                        <a class="link" href="enterprise_management.php">ESG大事記</a>
+                                        <a class="link" href="enterprise_society.php">社會參與</a>
+                                        <a class="link" href="enterprise_environment_protect.php">環境永續</a>
+                                        <a class="link" href="enterprise_human_rights.php">人權管理</a>
+                                        <a class="link" href="enterprise_supply_chain.php">永續供應鏈</a>
+                                        <a class="link" href="enterprise_stakeholder_contact.php">利害關係人專區</a>
+                            </div>
+            <!-- 節能減碳 -->
+            <div class="omb">
+            	<a class="link" href="sustainability_1.php">節能減碳</a>
+                                        <a class="link" href="sustainability_1.php">溫室氣體</a>
+                                        <a class="link" href="sustainability_2.php">節能應對</a>
+                                        <a class="link" href="sustainability_3.php">太陽光電系統</a>
+                            </div>
+            <!-- 生活職涯 -->
+            <div class="omb">
+                <a class="link" href="workplace_welfare.php">生活職涯</a>
+                                        <a class="link" href="workplace_welfare.php">福利</a>
+                                        <a class="link" href="workplace_learn.php">學習發展</a>
+                                        <a class="link" href="workplace_employee.php">員工溝通與平衡生活</a>
+                                        <a class="link" href="workplace_join.php">加入均豪</a>
+                            </div>
+            <!-- 最新消息 -->
+            <div class="omb">
+                <a class="link" href="news_list.php">最新消息</a>
+            </div>
+            <!-- AI創作獎 -->
+            <div class="omb">
+                <a class="link" href="Ai_creation_award.php">AI創作獎</a>
+                                        <a class="link" href="Ai_creation_award.php">獎項及相關說明</a>
+                                        <a class="link" href="Ai_creation_award_awarded.php">獲獎名單</a>
+                                        <a class="link" href="Ai_test2026.php">活動花絮</a>
+                            </div>
+            <!-- 投資人專區 -->
+            <div class="omb">
+                <a class="link" href="investors_finance.php">投資人專區</a>
+                                        <a class="link" href="investors_finance.php">財務資訊</a>
+                                        <a class="link" href="investors_major_shareholder.php">主要股東</a>
+                                        <a class="link" href="investors_shareholders_meeting.php">股東專欄</a>
+                                        <a class="link" href="investors_dividend.php">股利分派</a>
+                                        <a class="link" href="investors_contact.php">投資人聯絡窗口</a>
+                            </div>
+            <!-- 關於我們 -->
+            <div class="omb">
+                <a class="link" href="about_group.php">關於我們</a>
+                                        <a class="link" href="about_group.php">均豪集團</a>
+                                        <a class="link" href="about_governance_history.php">公司治理</a>
+                                        <a class="link" href="about_core_value.php">核心價值</a>
+                                        <a class="link" href="about_related_enterprise.php">關係企業</a>
+                                        <a class="link" href="about_g2c_league.php">G2C+策略聯盟</a>
+                                        <a class="link" href="about_certification.php">相關認證</a>
+                            </div>
+            <!-- 聯絡我們與社群連結 -->
+            <div class="omb">
+            	<a class="link" href="contact_form.php">聯絡我們</a>
+                                        <a class="link" href="contact_factory.php">廠區據點</a>
+                                        <a class="link" href="contact_form.php">聯絡我們</a>
+                                <a class="link" href="https://www.facebook.com/gpm1978/" target="blank"><img class="fb" src="images/layout/icon_fb-w.png">Facebook</a>
+                <a class="link" href="https://www.youtube.com/channel/UC-ndJotSTZdPXdSNcVeWtNg/featured" target="blank"><img class="fb" src="images/layout/icon_yt-w.png">Youtube</a>
+                <a class="link" href="https://www.instagram.com/gpm_1978/" target="blank"><img class="fb" src="images/layout/icon_ig-w.png">Instagram</a>
+            </div>
+        </div>
+    </div>
+    <!-- 底部公司與版權資訊 -->
+    <div class="bottom_info fadeIn_base">
+    	<a class="logo" href="index.php"><img src="images/layout/logo.png" /></a>
+        <div class="info">
+        	<p>均豪精密工業股份有限公司 Gallant Precision Machining Co., Ltd.</p>
+            <p><a class="link" href="https://goo.gl/maps/gSLPaMQWVgkkbpZf6" target="blank">300092新竹科學園區創新一路5-1號</a> | 電話：<a class="link" href="tel:03-5639999">03-563-9999</a> | 傳真：<a class="link" href="tel:03-563-9988">03-563-9988</a></p>
+            <p>© 2021-2023 Copyright GPM. INC. All rights reserved.</p>
+        </div>
+    </div>
+</footer>
+
+<input type="hidden" id="csrfp_hidden_data_token" value="CSRFP-Token">
+<input type="hidden" id="csrfp_hidden_data_urls" value='[]'><script type="text/javascript" src="https://www.gpmcorp.com.tw/scripts/csrf/empty.js"></script>
+</body>
+<!-- InstanceEnd --></html>

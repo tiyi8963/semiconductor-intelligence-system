@@ -1,0 +1,9 @@
+{
+  "period": "2024-01",
+  "market": "EMERGING",
+  "source_name": "MOPS_REVENUE",
+  "kind": "monthly",
+  "source_url": "https://mopsov.twse.com.tw/nas/t21/rotc/t21sc03_113_1.csv",
+  "retrieved_at": "2026-11-30T09:42:58+08:00",
+  "source_file": "member_c/raw/revenue/20261130T094250541015+0800/2024-01_EMERGING.csv"
+}

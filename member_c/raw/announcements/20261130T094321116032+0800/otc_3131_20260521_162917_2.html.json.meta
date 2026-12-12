@@ -1,0 +1,10 @@
+{
+  "market": "TPEX",
+  "period": "2026-05",
+  "record_id": "otc:3131:20260521:162917:2",
+  "source_name": "MOPS_ANNOUNCEMENT",
+  "source_url": "https://mopsov.twse.com.tw/mops/web/ajax_t05st01?step=2&firstin=true&year=115&month=5&seq_no=2&spoke_time=162917&spoke_date=20260521&co_id=3131&TYPEK=otc",
+  "retrieved_at": "2026-11-30T10:01:02+08:00",
+  "http_status": 502,
+  "error": "HTTP Error 502: Bad Gateway"
+}
