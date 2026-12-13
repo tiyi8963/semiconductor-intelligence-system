@@ -146,3 +146,16 @@ class MonthlyRevenue(SourceMetadata):
             if rate is not None and (base is None or Decimal(base) == 0):
                 raise ValueError("比較期缺值或為零時，成長率應留空")
         return self
+class Announcement(SourceMetadata):
+    """重大訊息資料驗證模型。"""
+
+    company_tax_id: TaxId
+    stock_code: StockCode
+    announcement_id: Text | None = None
+    announcement_date: Date
+    announcement_time: Text | None = None
+    announcement_title: Text
+    announcement_url: URL
+    announcement_content: Text | None = None
+    event_date: Date | None = None
+    announcement_category: Text | None = None
