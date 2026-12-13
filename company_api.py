@@ -8,11 +8,25 @@ from fastapi import FastAPI, HTTPException
 from fastapi import Path as ApiPath
 from pydantic import TypeAdapter
 
-from schemas import Company, Factory, MonthlyRevenue, TaxId
+from schemas import Company, Factory, MonthlyRevenue, Announcement, TaxId
 
 app = FastAPI(title="半導體設備公司查詢 API")
-DATA_DIR = Path(os.environ.get("COMPANY_DATA_DIR", Path(__file__).resolve().parent / "data"))
-COMPANIES_FILE = Path(os.environ.get("COMPANIES_FILE", DATA_DIR / "companies.json"))
+
+BASE_DIR = Path(__file__).resolve().parent
+
+DATA_DIR = Path(
+    os.environ.get(
+        "COMPANY_DATA_DIR",
+        BASE_DIR / "data" / "processed"
+    )
+)
+
+COMPANIES_FILE = Path(
+    os.environ.get(
+        "COMPANIES_FILE",
+        DATA_DIR / "companies.json"
+    )
+)
 CompanyPath = Annotated[TaxId, ApiPath(description="8 位公司統編，保留前導零")]
 TAX_ID = TypeAdapter(TaxId)
 COMPANIES = TypeAdapter(list[Company])
@@ -84,3 +98,11 @@ def list_factories(tax_id: CompanyPath):
          responses=COMPANY_LOOKUP_ERRORS)
 def list_monthly_revenue(tax_id: CompanyPath):
     return company_rows(tax_id, "monthly_revenue.csv", MonthlyRevenue)
+    
+@app.get("/companies/{tax_id}/announcements",
+         response_model=list[Announcement],
+         response_model_exclude_unset=True,
+         summary="依統編查詢重大訊息",
+         responses=COMPANY_LOOKUP_ERRORS)
+def list_announcements(tax_id: CompanyPath):
+    return company_rows(tax_id, "announcements.csv", Announcement)
