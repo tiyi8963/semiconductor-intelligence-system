@@ -8,7 +8,14 @@ from fastapi import FastAPI, HTTPException
 from fastapi import Path as ApiPath
 from pydantic import TypeAdapter
 
-from schemas import Company, Factory, MonthlyRevenue, Announcement, TaxId
+from schemas import (
+    Company,
+    Factory,
+    MonthlyRevenue,
+    Announcement,
+    CompanyMasterResponse,
+    TaxId
+)
 
 app = FastAPI(title="半導體設備公司查詢 API")
 
@@ -27,6 +34,14 @@ COMPANIES_FILE = Path(
         DATA_DIR / "companies.json"
     )
 )
+
+COMPANY_MASTER_FILE = Path(
+    os.environ.get(
+        "COMPANY_MASTER_FILE",
+        DATA_DIR.parent / "company_master.csv"
+    )
+)
+
 CompanyPath = Annotated[TaxId, ApiPath(description="8 位公司統編，保留前導零")]
 TAX_ID = TypeAdapter(TaxId)
 COMPANIES = TypeAdapter(list[Company])
@@ -106,3 +121,46 @@ def list_monthly_revenue(tax_id: CompanyPath):
          responses=COMPANY_LOOKUP_ERRORS)
 def list_announcements(tax_id: CompanyPath):
     return company_rows(tax_id, "announcements.csv", Announcement)
+
+@app.get(
+    "/company-master",
+    response_model=list[CompanyMasterResponse],
+    summary="查詢共同企業主檔",
+    responses=DATA_UNAVAILABLE
+)
+def list_company_master():
+    try:
+        with COMPANY_MASTER_FILE.open(
+            encoding="utf-8-sig",
+            newline=""
+        ) as file:
+            reader = csv.DictReader(file, strict=True)
+            fields = reader.fieldnames or []
+
+            required = set(CompanyMasterResponse.model_fields)
+
+            if not required.issubset(fields) or len(fields) != len(set(fields)):
+                raise ValueError("CSV 欄位不符合規格")
+
+            records = []
+
+            for row in reader:
+                if None in row or None in row.values():
+                    raise ValueError("CSV 欄數不符")
+
+                record = {
+                    key: value if value.strip() else None
+                    for key, value in row.items()
+                }
+
+                records.append(
+                    CompanyMasterResponse.model_validate(record)
+                )
+
+            return records
+
+    except (OSError, ValueError, csv.Error) as error:
+        raise HTTPException(
+            status_code=503,
+            detail="無法讀取 company_master.csv"
+        ) from error

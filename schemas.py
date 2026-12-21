@@ -94,6 +94,15 @@ class CompanyMaster(CompanyIdentity):
     selection_reason: Text
     selection_source_url: URL
 
+class CompanyMasterResponse(CompanyIdentity):
+    """共同企業主檔 API 回傳模型。"""
+
+    company_name: Text
+    company_short_name: Text
+    market: Literal["TWSE", "TPEX"]
+    research_category: Literal["equipment", "component", "service"] | None = None
+    selection_reason: Text | None = None
+    selection_source_url: URL | None = None
 
 class Factory(SourceMetadata):
     model_config = ConfigDict(extra="allow")

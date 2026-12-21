@@ -35,6 +35,17 @@ ANNOUNCEMENT = dict(META, company_tax_id=ID, stock_code="2467",
                     announcement_date="2026-11-27", announcement_title="測試重大訊息",
                     announcement_url="https://example.org/announcement")
 
+MASTER = {
+    "company_tax_id": ID,
+    "stock_code": "2467",
+    "company_name": "志聖工業股份有限公司",
+    "company_short_name": "志聖",
+    "market": "TWSE",
+    "research_category": "",
+    "selection_reason": "",
+    "selection_source_url": "",
+}
+
 
 async def get(path):
     messages = []
@@ -101,6 +112,56 @@ class BackendTests(unittest.TestCase):
         self.csv_file("announcements.csv", [dict(ANNOUNCEMENT, announcement_date="2026-02-30")])
         self.assertEqual(asyncio.run(get(path))[0], 503)
 
+    def test_company_master(self):
+        master_file = self.root / "company_master.csv"
+        # 同時測試尚未補齊的主檔與已補齊分類的主檔。
+        complete = dict(MASTER, company_tax_id="84355899", stock_code="3131",
+                        company_name="測試公司 B", company_short_name="公司 B",
+                        market="TPEX", research_category="equipment",
+                        selection_reason="測試納入理由",
+                        selection_source_url="https://example.org/evidence")
+        self.csv_file(master_file.name, [MASTER, complete])
+        expected = [
+            dict(MASTER, research_category=None, selection_reason=None,
+                 selection_source_url=None),
+            complete,
+        ]
+        with patch.object(api, "COMPANY_MASTER_FILE", master_file):
+            self.assertEqual(asyncio.run(get("/company-master")), (200, expected))
+
+    def test_company_master_errors(self):
+        master_file = self.root / "company_master.csv"
+        with patch.object(api, "COMPANY_MASTER_FILE", master_file):
+            # 缺少檔案
+            self.assertEqual(asyncio.run(get("/company-master"))[0], 503)
+
+            # 欄位值不符合共同企業主檔規格
+            for key, value in (
+                ("company_tax_id", "123"),
+                ("stock_code", "abc"),
+                ("market", "invalid"),
+                ("research_category", "invalid"),
+                ("selection_source_url", "invalid"),
+                ("company_name", ""),
+            ):
+                with self.subTest(key=key, value=value):
+                    self.csv_file(master_file.name, [dict(MASTER, **{key: value})])
+                    self.assertEqual(asyncio.run(get("/company-master"))[0], 503)
+
+            # 缺少必要標頭、重複標頭、CSV 欄數不符或格式損壞
+            self.csv_file(master_file.name, [MASTER])
+            valid = master_file.read_text(encoding="utf-8-sig")
+            for content in (
+                "company_tax_id\n",
+                valid.replace("stock_code", "company_tax_id", 1),
+                valid.rstrip() + ",額外欄",
+                valid.splitlines()[0] + "\n" + ID,
+                '"未結束',
+            ):
+                with self.subTest(content=content):
+                    master_file.write_text(content, encoding="utf-8-sig")
+                    self.assertEqual(asyncio.run(get("/company-master"))[0], 503)
+
     def test_invalid_json(self):
         for content in (b"{", b"{}", b"[null]", b"[{}]", b"\xff",
                         json.dumps([dict(self.company, company_setup_date="2023-02-29")]).encode()):
@@ -124,7 +185,12 @@ class BackendTests(unittest.TestCase):
         self.assertIn("SwaggerUIBundle", html)
         status, spec = asyncio.run(get("/openapi.json"))
         self.assertEqual(status, 200)
-        self.assertEqual(len(spec["paths"]), 5)
+        self.assertEqual(len(spec["paths"]), 6)
+        master_response = spec["paths"]["/company-master"]["get"]["responses"]["200"]
+        self.assertEqual(
+            master_response["content"]["application/json"]["schema"]["items"]["$ref"],
+            "#/components/schemas/CompanyMasterResponse",
+        )
         for route, model in (("factories", "Factory"), ("monthly-revenue", "MonthlyRevenue"),
                              ("announcements", "Announcement")):
             response = spec["paths"]["/companies/{tax_id}/" + route]["get"]["responses"]["200"]
