@@ -6,42 +6,28 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException
 from fastapi import Path as ApiPath
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import TypeAdapter
 
-from schemas import (
-    Company,
-    Factory,
-    MonthlyRevenue,
-    Announcement,
-    CompanyMasterResponse,
-    TaxId
-)
+from schemas import Company, Factory, MonthlyRevenue, Announcement, CompanyMasterResponse, TaxId
 
 app = FastAPI(title="半導體設備公司查詢 API")
 
-BASE_DIR = Path(__file__).resolve().parent
-
-DATA_DIR = Path(
-    os.environ.get(
-        "COMPANY_DATA_DIR",
-        BASE_DIR / "data" / "processed"
-    )
+# 允許成員 C 的本機 Dashboard 呼叫後端 API。
+# 正式前端網址確認後，再加入允許的來源。
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:8766"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
 )
 
-COMPANIES_FILE = Path(
-    os.environ.get(
-        "COMPANIES_FILE",
-        DATA_DIR / "companies.json"
-    )
-)
-
+DATA_DIR = Path(os.environ.get("COMPANY_DATA_DIR", Path(__file__).resolve().parent / "data" / "processed"))
+COMPANIES_FILE = Path(os.environ.get("COMPANIES_FILE", DATA_DIR / "companies.json"))
 COMPANY_MASTER_FILE = Path(
-    os.environ.get(
-        "COMPANY_MASTER_FILE",
-        DATA_DIR.parent / "company_master.csv"
-    )
+    os.environ.get("COMPANY_MASTER_FILE", DATA_DIR.parent / "company_master.csv")
 )
-
 CompanyPath = Annotated[TaxId, ApiPath(description="8 位公司統編，保留前導零")]
 TAX_ID = TypeAdapter(TaxId)
 COMPANIES = TypeAdapter(list[Company])
@@ -113,14 +99,13 @@ def list_factories(tax_id: CompanyPath):
          responses=COMPANY_LOOKUP_ERRORS)
 def list_monthly_revenue(tax_id: CompanyPath):
     return company_rows(tax_id, "monthly_revenue.csv", MonthlyRevenue)
-    
-@app.get("/companies/{tax_id}/announcements",
-         response_model=list[Announcement],
-         response_model_exclude_unset=True,
-         summary="依統編查詢重大訊息",
+
+@app.get("/companies/{tax_id}/announcements", response_model=list[Announcement],
+         response_model_exclude_unset=True, summary="依統編查詢重大訊息",
          responses=COMPANY_LOOKUP_ERRORS)
 def list_announcements(tax_id: CompanyPath):
     return company_rows(tax_id, "announcements.csv", Announcement)
+
 
 @app.get(
     "/company-master",
@@ -136,31 +121,18 @@ def list_company_master():
         ) as file:
             reader = csv.DictReader(file, strict=True)
             fields = reader.fieldnames or []
-
             required = set(CompanyMasterResponse.model_fields)
-
             if not required.issubset(fields) or len(fields) != len(set(fields)):
                 raise ValueError("CSV 欄位不符合規格")
-
             records = []
-
             for row in reader:
                 if None in row or None in row.values():
                     raise ValueError("CSV 欄數不符")
-
                 record = {
                     key: value if value.strip() else None
                     for key, value in row.items()
                 }
-
-                records.append(
-                    CompanyMasterResponse.model_validate(record)
-                )
-
+                records.append(CompanyMasterResponse.model_validate(record))
             return records
-
     except (OSError, ValueError, csv.Error) as error:
-        raise HTTPException(
-            status_code=503,
-            detail="無法讀取 company_master.csv"
-        ) from error
+        raise HTTPException(status_code=503, detail="無法讀取 company_master.csv") from error

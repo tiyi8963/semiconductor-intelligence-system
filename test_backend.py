@@ -47,7 +47,8 @@ MASTER = {
 }
 
 
-async def get(path):
+async def request(path, method="GET", headers=None):
+    """直接呼叫 ASGI，回傳 HTTP 狀態、標頭與原始內容。"""
     messages = []
 
     async def receive():
@@ -57,10 +58,19 @@ async def get(path):
         messages.append(message)
 
     await api.app({"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
-                   "scheme": "http", "method": "GET", "path": path, "query_string": b"",
-                   "headers": [], "root_path": ""}, receive, send)
+                   "scheme": "http", "method": method, "path": path, "query_string": b"",
+                   "headers": [(key.lower().encode("ascii"), value.encode("ascii"))
+                               for key, value in (headers or {}).items()],
+                   "root_path": ""}, receive, send)
     body = b"".join(m.get("body", b"") for m in messages)
-    return messages[0]["status"], body.decode() if path == "/docs" else json.loads(body)
+    response_headers = {key.decode("latin-1").lower(): value.decode("latin-1")
+                        for key, value in messages[0]["headers"]}
+    return messages[0]["status"], response_headers, body
+
+
+async def get(path):
+    status, _, body = await request(path)
+    return status, body.decode() if path == "/docs" else json.loads(body)
 
 
 class BackendTests(unittest.TestCase):
@@ -82,6 +92,56 @@ class BackendTests(unittest.TestCase):
             writer = csv.DictWriter(file, fieldnames=rows[0])
             writer.writeheader()
             writer.writerows(rows)
+
+    def test_cors_preflight(self):
+        """允許成員 C 的 Dashboard，拒絕未授權來源及 POST 預檢。"""
+        origin = "http://127.0.0.1:8766"
+        path = "/company-master"
+
+        status, headers, _ = asyncio.run(request(
+            path, method="OPTIONS",
+            headers={"Origin": origin, "Access-Control-Request-Method": "GET"}
+        ))
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("access-control-allow-origin"), origin)
+        self.assertEqual(headers.get("access-control-allow-methods"), "GET")
+        self.assertNotIn("access-control-allow-credentials", headers)
+
+        status, headers, _ = asyncio.run(request(
+            path, method="OPTIONS",
+            headers={"Origin": "http://127.0.0.1:8767",
+                     "Access-Control-Request-Method": "GET"}
+        ))
+        self.assertEqual(status, 400)
+        self.assertNotIn("access-control-allow-origin", headers)
+
+        status, _, _ = asyncio.run(request(
+            path, method="OPTIONS",
+            headers={"Origin": origin, "Access-Control-Request-Method": "POST"}
+        ))
+        self.assertEqual(status, 400)
+
+    def test_cors_get(self):
+        """實際 GET 回應僅對已允許的來源附帶 CORS 許可標頭。"""
+        origin = "http://127.0.0.1:8766"
+        master_file = self.root / "company_master.csv"
+        self.csv_file(master_file.name, [MASTER])
+        with patch.object(api, "COMPANY_MASTER_FILE", master_file):
+            status, headers, body = asyncio.run(request(
+                "/company-master", headers={"Origin": origin}
+            ))
+            self.assertEqual(status, 200)
+            self.assertEqual(headers.get("access-control-allow-origin"), origin)
+            self.assertEqual(json.loads(body), [
+                dict(MASTER, research_category=None, selection_reason=None,
+                     selection_source_url=None)
+            ])
+            status, headers, _ = asyncio.run(request(
+                "/company-master", headers={"Origin": "http://127.0.0.1:8767"}
+            ))
+            self.assertEqual(status, 200)
+            # CORS 由瀏覽器限制讀取回應，不是 API 身分驗證。
+            self.assertNotIn("access-control-allow-origin", headers)
 
     def test_routes(self):
         self.csv_file("factories.csv", [FACTORY])

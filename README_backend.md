@@ -8,7 +8,7 @@
 | --- | --- |
 | `gcis_companies_v2.py` | 商工登記資料擷取與清洗（V2.0.1） |
 | `schemas.py` | Pydantic 資料模型與欄位驗證 |
-| `company_api.py` | FastAPI 公司、工廠、月營收、重大訊息及共同企業主檔查詢 |
+| `company_api.py` | FastAPI 公司、工廠、月營收、重大訊息及共同企業主檔查詢與 CORS 設定 |
 | `test_backend.py` | V2 ETL、資料模型及 API 自動化測試 |
 | `requirements.txt` | 專案 Python 套件清單 |
 
@@ -170,9 +170,49 @@ python -m uvicorn company_api:app --reload
 ### Dashboard 串接注意事項
 
 - 六個 GET 路由已可提供本機 CSV / JSON 查詢，`/company-master` 已完成 15 家企業的本機資料回傳檢查。
-- CORS 尚未設定，待 Dashboard 負責人提供實際開發網址（包含協定、主機名稱及 Port）與正式前端網址後，由後端加入允許來源。
+- 本機 CORS 已設定完成，允許 Dashboard 開發來源 `http://127.0.0.1:8766`；正式 GCP 前端網址待確認後另行加入。
 - PostgreSQL 建置由其他組員負責；目前測試不需資料庫。後續資料庫串接及完整 Dashboard 整合仍待驗收。
 - 月營收 API 目前可能以字串表示金額和增減率；Dashboard 計算前應確認型態並轉換，且保留 `reporting_scope`，未確認口徑不得當作合併營收直接比較。
+
+#### CORS 設定與本機串接
+
+| 服務 | 本機網址 |
+| --- | --- |
+| Dashboard（成員 C） | `http://127.0.0.1:8766` |
+| FastAPI | `http://127.0.0.1:8000` |
+
+`company_api.py` 已加入 `CORSMiddleware`：
+
+```python
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:8766"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+```
+
+- 允許來源需完全符合協定、主機及 Port；`localhost` 與 `127.0.0.1` 為不同來源。
+- 目前僅允許 GET 跨來源查詢，不開啟跨來源登入憑證。CORS 是瀏覽器讀取跨來源回應的限制，不是 API 身分驗證。
+- 正式 GCP 前端網址確認後，再將其加入 `allow_origins`，並重新啟動或部署後端；不使用全來源萬用字元。
+- `127.0.0.1` 代表各自的電腦。成員 C 在自己的電腦上測試時，需同步啟動 FastAPI 並準備正式交換資料。
+
+啟動 FastAPI 後，在另一個 Windows CMD 視窗執行預檢：
+
+```bat
+curl.exe -i -X OPTIONS http://127.0.0.1:8000/company-master -H "Origin: http://127.0.0.1:8766" -H "Access-Control-Request-Method: GET"
+```
+
+本機已驗證以下回應：
+
+```text
+HTTP/1.1 200 OK
+access-control-allow-origin: http://127.0.0.1:8766
+access-control-allow-methods: GET
+```
+
+預檢通過表示瀏覽器可使用該來源發送允許的 GET 查詢；實際 Dashboard 畫面及資料處理仍需雙方串接測試。
 
 ### 自動化測試
 
@@ -180,12 +220,19 @@ python -m uvicorn company_api:app --reload
 python -m unittest test_backend -v
 ```
 
-目前共 13 項測試，保留原本 V2 資料清洗及輸出、分頁完整性、官方回應錯誤分類、共同名單、Pydantic、原有 API 路由、CSV / JSON 異常及重大訊息錯誤處理；新增企業主檔正常回應與缺值驗證（`test_company_master`）、企業主檔錯誤處理（`test_company_master_errors`），並更新 Swagger 六條路由及回傳模型驗證。測試使用暫存資料及模擬官方回應，不需啟動 Uvicorn、連線政府 API 或 PostgreSQL。
+目前共 15 項測試，保留原本 V2 資料清洗及輸出、分頁完整性、官方回應錯誤分類、共同名單、Pydantic、原有 API 路由、CSV / JSON 異常及重大訊息錯誤處理；新增企業主檔正常回應與缺值驗證（`test_company_master`）、企業主檔錯誤處理（`test_company_master_errors`），並更新 Swagger 六條路由及回傳模型驗證。另新增兩項 CORS 測試：
 
-本機執行結果（2026-12-21）：`Ran 13 tests in 0.456s`、`OK`。自動化測試全部通過，但不代表所有公司資料逐筆對帳、線上政府 API、資料庫或雲端部署已完成驗收。
+| 測試函式 | 驗證內容 |
+| --- | --- |
+| `test_cors_preflight` | 允許的 Dashboard 來源 GET 預檢回傳 200；未授權來源或 POST 預檢回傳 400 |
+| `test_cors_get` | 實際 GET 回應對允許來源包含正確的 CORS 標頭，對未授權來源不附加允許來源標頭 |
+
+測試使用暫存資料及模擬官方回應，不需啟動 Uvicorn、連線政府 API 或 PostgreSQL。
+
+本機執行結果（2026-12-21）：`Ran 15 tests in 0.300s`、`OK`。自動化測試全部通過，但不代表所有公司資料逐筆對帳、線上政府 API、資料庫或雲端部署已完成驗收。
 
 ### 資料來源與後續工作
 
 - 商工資料來源：經濟部商業發展署，商工行政資料開放平臺「公司登記基本資料－應用一」，依政府資料開放授權條款第 1 版提供；實際來源與擷取時間見批次品質報告。
 - 共同交換欄位：`docs/team_data_fields_draft_v0.1_hackmd.md`（團隊整合版本）。
-- 後續：提交本次更新、確認 Dashboard 允許來源並設定 CORS、與資料庫負責人確認資料存取介面，進行 PostgreSQL 與 Dashboard 整合驗收。
+- 後續：提交本次更新至 `backend` 分支、通知 Dashboard 負責人進行本機串接、確認正式 GCP 前端網址後更新 CORS，以及與資料庫負責人確認資料存取介面並進行完整整合驗收。
