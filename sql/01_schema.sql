@@ -1,4 +1,4 @@
--- 首次建表草案，尚未在 PostgreSQL 執行。僅供指定資料庫的空白目標使用。
+-- 僅供指定資料庫首次建表。已建表的環境請勿重跑，驗收紀錄見 docs/database_runbook.md。
 -- 由 psql -v ON_ERROR_STOP=1 執行。遇到同名表即停止，保留原表。
 BEGIN;
 DO $guard$

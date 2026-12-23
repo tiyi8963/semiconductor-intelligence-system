@@ -1,8 +1,8 @@
 # 台灣半導體設備產業競爭情報分析系統｜五表設計 v1
 
-暫定 PostgreSQL 18，實際部署版本待伺服器環境確認。
+2026-12-23 已在 PostgreSQL 18.7 測試庫完成五表建置、匯入及對帳。正式環境待確認。
 
-只規劃一個資料庫 `semiconductor_intelligence`，五張表使用 `public`。目標相容 PostgreSQL 16～18。此版保存一組完整交換資料，營收可涵蓋多月，沒有另建歷史批次表。尚未在 PostgreSQL 執行。建表及驗收順序見[操作說明](database_runbook.md)。
+資料庫為 `semiconductor_intelligence`，五張表使用 `public`。目標相容 PostgreSQL 16～18。此版保存一組完整交換資料，營收可涵蓋多月，沒有另建歷史批次表。建表順序、實測範圍與後端交接見[操作與驗收手冊](database_runbook.md)。
 
 ## 先看一家公司如何串起四種資料
 
@@ -62,9 +62,9 @@ erDiagram
 
 ## 暫定決策與待確認事項
 
-1. Jacky 授權主檔三個研究欄位暫可空，目前各缺 15 筆。[Jimmy 的 CompanyMaster](https://github.com/tiyi8963/semiconductor-intelligence-system/blob/3f4fd4578b30f4e882bd43988c9c874da06cc1ec/schemas.py) 及草案仍要求必填。請 Jimmy 在主檔 API 使用前確認是否允許這三個欄位回傳 JSON null，保留有值時的分類、文字及網址驗證，並調整 OpenAPI、測試與前端顯示。若維持必填，先補齊再公開主檔。此設計不修改 API 或共同規格。
+1. 主檔的 `research_category`、`selection_reason`、`selection_source_url` 暫可為 NULL，本次快照各缺 15 筆。[後端 9d35e09 的模型](https://github.com/tiyi8963/semiconductor-intelligence-system/blob/9d35e095a9b20ea96c9e8a0a77140396e88bb10a/schemas.py#L89-L105)中，`CompanyMaster` 仍要求必填，`GET /company-master` 使用的 `CompanyMasterResponse` 已允許三欄回傳 JSON null。待串接時核對實際回應與前端顯示。
 2. 公告來源鍵由通用可空收緊為必填。工廠依品質報告要求來源檔與原生鍵。完整檔案有任何缺鍵、重複、錯配就停下核對。修正申報、口徑轉正、分類補齊或公告更正需要另核准更新方式，不能直接重匯累加。
-3. 待管理員確認版本、權限、連線、UTF-8 與備援環境。將來備份需保留五表一致性、對應的輸入指紋及版本，還原後重做對帳。同步與手動切換另行演練。
+3. 正式環境仍須確認版本、權限、連線、UTF-8 與備援配置。備份需保留五表一致性、對應的輸入指紋及版本，還原後重做對帳。同步與手動切換另行演練。
 
 ## 資料字典與 CSV 對照
 

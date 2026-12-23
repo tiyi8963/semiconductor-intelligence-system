@@ -1,4 +1,4 @@
--- 唯讀驗收草案，尚未在 PostgreSQL 執行。使用同一份輸入的 --check 輸出對帳。
+-- 唯讀驗收。使用同一份輸入的 --check 輸出對帳，驗收紀錄見 docs/database_runbook.md。
 BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 
 -- 1. 核對目標、筆數與唯一性。每列 total 應等於同名 CSV 的筆數與 unique_keys。
