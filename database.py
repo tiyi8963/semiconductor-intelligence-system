@@ -16,7 +16,7 @@ def get_connection():
         user=os.environ["DB_USER"],
         sslmode=os.environ["DB_SSLMODE"],
         connect_timeout=10,
-        options="-c default_transaction_read_only=on"
+        options="-c default_transaction_read_only=on -c TimeZone=Asia/Taipei",
     )
 
 
