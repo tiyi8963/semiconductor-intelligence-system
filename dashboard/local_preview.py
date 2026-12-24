@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent
 HOST, PORT = "127.0.0.1", 8766
 UPSTREAM = ("127.0.0.1", 8000)
 DIRECT = False
+CLOUD = False
 API = re.compile(r"/api/(?:company-master|companies(?:/[0-9]{8}(?:/(?:factories|monthly-revenue|announcements))?)?)")
 FILES = {"/"+name: ROOT/name for name in ("index.html", "adapter.js", "tests.html")}
 FILES["/"] = ROOT/"index.html"
@@ -42,9 +43,11 @@ class Preview(BaseHTTPRequestHandler):
         if self.headers.get("Host") not in (f"{HOST}:{PORT}", f"localhost:{PORT}"):
             return self.send_error(403)
         path = urlsplit(self.path).path
-        if PORT == 8765:
+        if CLOUD or PORT == 8765:
             if path == "/config.js":
                 return self.reply(200, (ROOT/"config.js").read_bytes(), "text/javascript")
+            if CLOUD and path == "/tests.html":
+                return self.reply(200, FILES[path].read_bytes(), "text/html")
             if path not in ("/", "/index.html", "/adapter.js"):
                 return self.send_error(404)
         if path == "/config.js":
@@ -76,6 +79,8 @@ if __name__ == "__main__":
         PORT = 8765
     elif sys.argv[1:] == ["--direct"]:
         DIRECT = True
+    elif sys.argv[1:] == ["--cloud"]:
+        CLOUD = True
     elif sys.argv[1:]:
-        raise SystemExit("Usage: local_preview.py [--static|--direct]")
+        raise SystemExit("Usage: local_preview.py [--static|--direct|--cloud]")
     ThreadingHTTPServer((HOST, PORT), Preview).serve_forever()

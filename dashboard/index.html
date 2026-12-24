@@ -30,14 +30,19 @@ function render(){if(!data)return;let id=selected.size===1?[...selected][0]:"",a
 
 function validateSnapshot(d){const master=new Map(d.master.map(r=>[r.company_tax_id,r.stock_code]));if(master.size!==d.master.length||new Set(master.values()).size!==master.size)throw Error("共同主檔識別碼重複");const keys={master:r=>r.company_tax_id,companies:r=>r.company_tax_id,factories:r=>r.factory_registration_id,revenue:r=>[r.company_tax_id,r.revenue_month,r.reporting_scope].join("|"),events:r=>r.source_record_id};for(const k of Object.keys(keys)){if(!Array.isArray(d[k])||d[k].length!==expected[k])throw Error(k+" 筆數不符");let seen=new Set();for(const row of d[k]){const key=keys[k](row);if(!key||seen.has(key)||typeof row.company_tax_id!=="string"||!/^\d{8}$/.test(row.company_tax_id)||!master.has(row.company_tax_id)||(row.stock_code!=null&&row.stock_code!==master.get(row.company_tax_id)))throw Error(k+" 識別或關聯錯誤");if(k==="factories"&&row.factory_operator_tax_id!==row.company_tax_id)throw Error("工廠主體不符");if(k==="revenue"&&(!/^\d{4}-(0[1-9]|1[0-2])$/.test(row.revenue_month)||!["consolidated","individual","unknown"].includes(row.reporting_scope)))throw Error("營收鍵值不符");seen.add(key)}
   if(new Set(d[k].map(r=>r.company_tax_id)).size!==master.size)throw Error(labels[k]+" 未涵蓋全部企業");
-  if(k!=="master") {
+  if(k==="master") {
+    // 保留 v0.8 主檔展示順序，避免資料庫回傳順序改變圖例與企業篩選。
+    const stocks=["3131","3583","2467","5443","6640","6187","3413","6532","3551","8027","3178","6829","6788","6895","6953"];
+    d.master.sort((a,b)=>stocks.indexOf(a.stock_code)-stocks.indexOf(b.stock_code));
+  } else {
     const order=new Map(d.master.map((r,i)=>[r.company_tax_id,i]));
-    d[k].sort((x,y)=>order.get(x.company_tax_id)-order.get(y.company_tax_id));
+    d[k].sort((x,y)=>order.get(x.company_tax_id)-order.get(y.company_tax_id) ||
+      String(keys[k](x)).localeCompare(String(keys[k](y))));
   }
 }return d}
 const source=$("source"), filters=document.querySelector(".filters");
 const initial=new URLSearchParams(location.search).get("mode");
-source.value=initial==="api"||(!initial&&(config.proxy||config.localDirect))?"api":"csv";
+source.value=initial==="api"||(!initial&&config.apiBase)?"api":"csv";
 function sourceLabel(){
   return source.value==="api" ? "API 整合（五表）"+(config.proxy?" · 本機測試代理":config.localDirect?" · 本機直接 CORS":"") : "CSV 備用展示（五表）";
 }

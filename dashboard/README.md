@@ -1,5 +1,11 @@
 # 晶鏈情報 Dashboard v0.8 本機操作
 
+## Cloud Run 直接驗收（基準 f631fe9）
+
+在專案根目錄執行 `python -B dashboard/local_preview.py --cloud`，開啟 [Dashboard](http://127.0.0.1:8766/) 或 [50 項回歸測試](http://127.0.0.1:8766/tests.html)。此模式只提供靜態檔案，不啟動 FastAPI，不轉送 /api。請使用 127.0.0.1，避免切換成不同的來源。下方本機模式與此模式共用 8766，一次只啟動一種。
+
+瀏覽器預設直連 https://semiconductor-api-527232370885.asia-east1.run.app，`?mode=csv` 改讀 GitHub Raw 固定快照。兩者都需要網路。發布至其他網域前須確認該來源的 CORS。若更新資料版本，請同步核對 index.html 中的企業展示順序及 adapter.js 的校驗值。
+
 以下指令使用 Windows PowerShell、Git、64 位元 Python 3.12.10 與新版 Edge。每個常駐服務各用一個視窗，均從前端專案根目錄執行。先用 python --version 確認版本，若有多個 Python，建立環境時可改用 py -3.12。已經有環境的組員請直接核對版本，不要覆蓋既有環境。
 
 ## 1. 取得程式與正式資料
@@ -91,6 +97,6 @@ $env:COMPANY_MASTER_FILE = (Resolve-Path .\data\company_master.csv).Path
 
 ## 6. 代理與正式環境界線
 
-8766 僅監聽 127.0.0.1，動態提供設定，以 /api 轉送白名單 GET 到 127.0.0.1:8000，以 /snapshot/ 讀本機五份 CSV。此代理只供開發驗收。8765 讀磁碟的 config.js，預設 apiBase 留空。如未來使用正式 HTTPS 端點，在靜態版 dashboard/config.js 設定 apiBase 為 API 根網址，不含 /companies、查詢參數或憑證，保留 proxy 為 false。不可將本機代理部署到正式環境。
+未帶參數時，8766 以 /api 轉送白名單 GET 至本機 8000。--direct 直接呼叫本機 8000。--static 使用 8765，請指定 ?mode=csv，該來源未通過 Cloud Run CORS。不可將本機代理部署到正式環境。
 
-Jimmy 9d35e09 已提供共同主檔 API 與本機 CORS。正式 HTTPS URL 及正式來源 CORS 尚待確認。Jacky 已回報 PostgreSQL 測試庫匯入對帳；Jimmy、Jacky 尚需完成資料庫 API 串接。Windows Edge 已通過代理與直接 CORS 回歸，GCP 尚未部署。詳見 [交接文件](../docs/dashboard_api_handoff.md) 和 [使用手冊](USER_GUIDE.md)。
+本機回歸紀錄見 [交接文件](../docs/dashboard_api_handoff.md)。Cloud Run 回應已與固定快照核對，實際 PostgreSQL 連線仍待 Jimmy 確認。

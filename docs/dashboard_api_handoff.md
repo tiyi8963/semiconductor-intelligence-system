@@ -1,6 +1,6 @@
-# Dashboard v0.8 前後端交接與本機驗收候選版
+# Dashboard v0.8 前後端交接與 Cloud Run 驗收
 
-Steven｜基於 feat/dashboard 2e27727。Jimmy backend 9d35e09，正式資料 a78a547de2d88af0f35ebdeccbd5f705bd52d6c8。
+Steven｜前端基準 feat/dashboard f631fe9，正式資料 a78a547de2d88af0f35ebdeccbd5f705bd52d6c8。
 
 | 資料 | 本機整合來源 | CSV 模式相對 data/ 的檔案 | 筆數 |
 |---|---|---|---:|
@@ -14,7 +14,7 @@ Steven｜基於 feat/dashboard 2e27727。Jimmy backend 9d35e09，正式資料 a7
 
 ## 版本及來源
 
-本機 8766 由 local_preview.py 在回環位址提供 /api，僅轉送指定 GET 至 127.0.0.1:8000。/snapshot/ 僅開放上表五檔。代理動態供應本機 config.js。使用 --direct 啟動相同 8766 埠時不轉送 /api，前端直接請求 http://127.0.0.1:8000；只能使用 127.0.0.1 的前端來源。獨立靜態版本以 dashboard/config.js 為設定來源，預設 GitHub Raw 固定版本 CSV。正式環境只需提供 index.html、adapter.js、config.js。取得正式 HTTPS API 後設定 apiBase，再驗證該網域的 CORS 與回應。不得將測試代理部署到 GCP。
+執行 `python -B dashboard/local_preview.py --cloud`，從 http://127.0.0.1:8766/ 使用 dashboard/config.js 直連 https://semiconductor-api-527232370885.asia-east1.run.app 。此模式不轉送 /api。切換 CSV 時讀取 GitHub Raw 固定快照，仍需網路。其他模式見 [操作說明](../dashboard/README.md)。正式前端只需 index.html、adapter.js、config.js，不部署測試代理。
 
 adapter.js 將欄位按名稱排序、空值對應 CSV 空欄、正規化換行、依列排序後核對 SHA-256。校驗不改寫原始資料。任一資料集不符就停止顯示並提示，不會混用舊結果。更換資料版本前須先驗收五表、更新路徑、筆數、摘要與日期範圍並重跑測試。僅適用固定資料版本。
 
@@ -44,9 +44,15 @@ adapter.js 將欄位按名稱排序、空值對應 CSV 空欄、正規化換行�
 - Edge 159.0.4402.55 無頭模式從 http://127.0.0.1:8766 執行 tests.html，代理與直接 CORS 各 50/50。直接模式連到 8000，8766 的 /api/companies 與 /api/company-master 均回傳 404。
 - 兩種入口各自驗證 API 模式只讀 47 個不同 API 路徑，CSV 模式只讀 5 檔。瀏覽器收到的五表回應與 a78a547 的 2,526 筆逐欄一致，依既有規則將 null 與 CSV 空欄比對。保留 7,557 個 null 和 701 筆 unknown。
 
-## 待交付
+## Cloud Run 直接驗收（2026-12-25）
 
-- Steven 人工審查八檔差異及畫面，變更尚未提交。
-- Jimmy／Jacky 完成 PostgreSQL 唯讀查詢與同快照逐欄對帳，維持現有六個 API 路由及型態、null、口徑契約。
-- Jacky 確認正式環境、備份還原及切換；測試庫實機紀錄見 feat/database d020841。
-- 團隊確認 GCP 正式 HTTPS URL，設定前端 apiBase 與正式 CORS，執行雲端端到端驗收。不得部署本機代理。
+- 六種 GET 路由皆回傳 200。Dashboard 載入 47 條路徑，另查 15 家單一企業，均與清單一致。
+- HTTPS 五表回應共 2,526 筆，逐欄比對 a78a547 無差異，保留 7,557 個 null 與 701 筆 unknown。
+- 首輪發現總覽順序不同。統一前端排序後，Edge 159.0.4402.78 重跑 tests.html 通過 50/50，涵蓋五頁、篩選、搜尋、CSV 切換、模擬斷線及重試。
+- CORS 預檢允許 http://127.0.0.1:8766 。http://127.0.0.1:8765 和候選來源 https://tiyi8963.github.io 均回傳 400。
+
+## 待確認
+
+- Jimmy 確認 Cloud Run 部署版本、PostgreSQL 連線、唯讀交易與 Asia/Taipei 時區。前端對帳無法證明資料庫來源。
+- 團隊確定正式前端網域後，由 Jimmy 確認 CORS，再從該網域複驗。前端尚未部署，人工視覺審查待辦。
+- Jacky 確認正式環境、備份還原及切換，測試庫紀錄見 feat/database d020841。
