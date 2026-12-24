@@ -1,0 +1,353 @@
+## 成員 B：商工資料蒐集、清洗與 FastAPI 後端
+
+負責經濟部商工登記資料的擷取、清洗、欄位驗證及後端 API。已完成本機 FastAPI 串接團隊的 Google Cloud SQL PostgreSQL 測試資料庫，並保留 CSV / JSON 資料來源。六個唯讀 GET API 已完成本機驗收；正式部署與 Dashboard 整合仍待確認。
+
+### 主要程式
+
+| 檔案 | 用途 |
+| --- | --- |
+| `gcis_companies_v2.py` | 商工登記資料擷取與清洗（V2.0.1） |
+| `schemas.py` | Pydantic 資料模型與欄位驗證 |
+| `company_api.py` | FastAPI 公司、工廠、月營收、重大訊息及共同企業主檔查詢與 CORS 設定 |
+| `database.py` | PostgreSQL 連線及參數化查詢管理 |
+| `.env.example` | 資料庫連線及資料來源設定範例 |
+| `test_backend.py` | V2 ETL、資料模型、檔案模式 API 及 CORS 回歸測試 |
+| `test_backend_postgres.py` | PostgreSQL API 整合測試與資料內容對帳 |
+| `requirements.txt` | 專案 Python 套件清單 |
+
+### 執行環境
+
+以下指令以 Windows CMD 為例，請在專案根目錄執行。若已建立並啟用 `.venv`，可跳過前兩個指令。
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate.bat
+python -m pip install -r requirements.txt
+```
+
+### 商工資料蒐集與清洗
+
+預設以線上模式依共同公司名單查詢 15 家研究公司；若未提供共同名單，程式可使用內建備用清單。
+
+```bat
+python gcis_companies_v2.py
+```
+
+線上模式需符合官方 API 的授權及介接限制。若只需重新清洗已保存的原始回應，不必重新連線，可指定既有批次的 `raw` 目錄。例如整合版本中保存的批次：
+
+```bat
+python gcis_companies_v2.py --mode offline --raw-dir "gcis_output\20261208T095525_517847+0800\raw"
+```
+
+若本機沒有上述批次，請改成實際的原始資料目錄。查詢單一公司及檢視其他參數：
+
+```bat
+python gcis_companies_v2.py --tax-id 07618057
+python gcis_companies_v2.py --help
+```
+
+每次執行均在 `gcis_output/` 建立新的時間戳記批次目錄：
+
+| 輸出 | 用途 |
+| --- | --- |
+| `raw/` | 原始 API 回應與來源紀錄 |
+| `companies.csv` | 清洗後的公司資料 |
+| `companies.json` | 清洗後的公司資料（JSON） |
+| `needs_review.json` | 待確認資料與查詢事件 |
+| `quality_report.txt` | 資料品質、筆數對帳與來源說明 |
+
+新批次不會自動覆蓋 `data/processed/` 的正式交換資料。更新前應先確認品質報告，再與組員協調正式資料版本。統編應保留為八位字串，資本額以新臺幣元表示。
+
+### 啟動 FastAPI
+
+後端透過 `COMPANY_DATA_SOURCE` 選擇資料來源。未設定時預設為 `files`；建議在啟動及測試前明確指定模式。
+
+| 模式 | 資料來源 |
+| --- | --- |
+| `files` | 本機團隊正式交換資料（JSON / CSV） |
+| `postgres` | GCP Cloud SQL PostgreSQL，經本機 Auth Proxy 連線 |
+
+#### 本機檔案模式
+
+檔案模式讀取專案根目錄下的團隊正式交換資料：
+
+```text
+data/
+├── company_master.csv
+└── processed/
+    ├── companies.csv
+    ├── companies.json
+    ├── factories.csv
+    ├── monthly_revenue.csv
+    └── announcements.csv
+```
+
+`/company-master` 讀取 `company_master.csv`；`/companies` 與指定公司查詢讀取 `companies.json`；其餘三類明細讀取對應 CSV。
+
+若目前的 `backend` 分支尚未包含正式交換資料，可從 `origin/main` 取出資料至專案外的獨立測試資料夾，不必合併分支。請先確認遠端分支及資料路徑存在（若已有自己的測試資料，先備份或另選目錄，避免解壓覆蓋）：
+
+```bat
+git fetch origin
+git ls-tree --name-only origin/main:data
+git ls-tree --name-only origin/main:data/processed
+if not exist ..\api-test-data mkdir ..\api-test-data
+git archive --format=zip -o "%TEMP%\semiconductor-data.zip" origin/main data/processed data/company_master.csv
+tar -xf "%TEMP%\semiconductor-data.zip" -C ..\api-test-data
+```
+
+若使用專案預設資料路徑，直接啟動：
+
+```bat
+set COMPANY_DATA_SOURCE=files
+python -m uvicorn company_api:app --reload
+```
+
+- Swagger UI：<http://127.0.0.1:8000/docs>
+- OpenAPI 規格：<http://127.0.0.1:8000/openapi.json>
+- 結束服務：`Ctrl+C`
+
+#### 使用獨立測試資料夾
+
+在專案根目錄的 Windows CMD 執行：
+
+```bat
+set COMPANY_DATA_SOURCE=files
+set "COMPANY_DATA_DIR=%CD%\..\api-test-data\data\processed"
+python -m uvicorn company_api:app --reload
+```
+
+| 環境變數 | 用途 | 預設值 |
+| --- | --- | --- |
+| `COMPANY_DATA_DIR` | 公司及三類明細資料位置 | 專案的 `data/processed/` |
+| `COMPANIES_FILE` | 公司 JSON 路徑 | `COMPANY_DATA_DIR/companies.json` |
+| `COMPANY_MASTER_FILE` | 共同企業主檔 CSV 路徑 | `COMPANY_DATA_DIR` 上一層的 `company_master.csv` |
+
+若主檔不在預設位置，可再設定 `COMPANY_MASTER_FILE`。環境變數須在啟動服務前設定；修改後請重新啟動。
+
+測試資料位於專案外，不需提交至 `backend` 分支。
+
+#### GCP PostgreSQL 模式
+
+本機開發使用 Cloud SQL Auth Proxy v2 與 Google IAM 自動資料庫驗證。請向資料庫負責人取得正確的專案 ID、執行個體連線名稱、IAM 帳號及五表 SELECT 權限；不需要建立新資料庫或使用管理員帳號。
+
+1. 安裝 [Google Cloud CLI](https://cloud.google.com/sdk/docs/install-sdk) 與 [Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/postgres/sql-proxy)。
+2. 使用獲授權的 Google 帳號登入並設定 ADC。將 `PROJECT_ID` 換成團隊提供的專案 ID。
+
+```bat
+gcloud auth login
+gcloud config set project PROJECT_ID
+gcloud auth application-default login
+```
+
+若 ADC 配額專案未設定且需要補上，使用 `gcloud auth application-default set-quota-project PROJECT_ID`；若缺少權限，與管理員確認，不應自行擴大 IAM 權限。
+
+3. 在獨立 CMD 視窗啟動 Cloud SQL Auth Proxy。以下假設執行檔位於 `C:\gcp`，請將 `INSTANCE_CONNECTION_NAME` 換成實際連線名稱（格式為 `PROJECT_ID:REGION:INSTANCE_ID`）。
+
+```bat
+cd /d C:\gcp
+cloud-sql-proxy.exe --auto-iam-authn --port 5433 INSTANCE_CONNECTION_NAME
+```
+
+出現 `Listening on 127.0.0.1:5433` 及 ready for new connections 後，保留此視窗運行。此例使用 5433 避免本機 PostgreSQL 5432 衝突；不需要將資料庫直接暴露給本機 IP。
+
+4. 在專案根目錄建立本機 `.env`。若檔案不存在，可從範例複製；若已有設定，請勿直接覆蓋。
+
+```bat
+if not exist .env copy .env.example .env
+```
+
+| 環境變數 | 本機開發範例 |
+| --- | --- |
+| `DB_HOST` | `127.0.0.1` |
+| `DB_PORT` | `5433` |
+| `DB_NAME` | `semiconductor_intelligence` |
+| `DB_USER` | 具備授權的完整 Google 電子郵件 |
+| `DB_SSLMODE` | `disable`（僅本機 Proxy 連線，Proxy 到 Cloud SQL 使用加密連線） |
+| `COMPANY_DATA_SOURCE` | `postgres` |
+
+本機使用 Proxy 的自動 IAM 驗證，不需要將資料庫密碼或 ADC 憑證放入專案。`database.py` 使用 psycopg2、python-dotenv 和唯讀交易設定，依環境變數建立連線。
+
+5. 確認 Python 能讀取資料庫，再啟動 FastAPI：
+
+```bat
+python -c "from database import fetch_all; print(fetch_all('SELECT COUNT(*) AS total FROM public.companies'))"
+set COMPANY_DATA_SOURCE=postgres
+python -m uvicorn company_api:app --reload
+```
+
+Swagger UI：<http://127.0.0.1:8000/docs>。
+
+PostgreSQL 模式的 API 使用 `public` 下的五張資料表，以參數化 SQL 按統編查詢；不執行 INSERT、UPDATE、DELETE 或建表操作。切換資料來源須重新啟動 API。結束本機測試時可分別以 Ctrl+C 停止 FastAPI 和 Proxy。
+
+#### PostgreSQL 欄位相容性
+
+- 公司統編、股票代號保留字串與前導零。
+- PostgreSQL 日期與含時區時間交由 Pydantic 驗證；公告時間轉為時間字串。
+- 月營收金額及增減率轉為字串，維持原 CSV API 的格式與數值精度；保留 `reporting_scope`，不可把 unknown 視為合併營收。
+- SQL NULL 保留為 JSON null，不將缺值補成零。
+
+### API 路由
+
+| 方法 | 路由 | 用途 |
+| --- | --- | --- |
+| GET | `/companies` | 列出研究公司 |
+| GET | `/companies/{tax_id}` | 依統編查詢公司基本資料 |
+| GET | `/companies/{tax_id}/factories` | 查詢工廠登記資料 |
+| GET | `/companies/{tax_id}/monthly-revenue` | 查詢月營收 |
+| GET | `/companies/{tax_id}/announcements` | 查詢重大訊息 |
+| GET | `/company-master` | 查詢共同企業主檔，提供股票代號、簡稱、市場及研究分類 |
+
+查詢參數 `tax_id` 為八位公司統編，保留前導零。例：`GET /companies/07618057/announcements`。
+
+| HTTP 狀態碼 | 說明 |
+| --- | --- |
+| 200 | 查詢成功；公司存在且無對應明細時回傳空陣列 `[]` |
+| 404 | 查無指定統編的公司 |
+| 422 | 統編格式不符合規定 |
+| 503 | 資料檔尚未就緒、資料庫查詢失敗或資料驗證失敗 |
+
+### 共同企業主檔與缺值規則
+
+測試網址：<http://127.0.0.1:8000/company-master>。此路由不需查詢參數，回傳 JSON 陣列。原始整合基線包含 15 家企業。
+
+| 欄位 | 意義 | 回傳型態 |
+| --- | --- | --- |
+| `company_tax_id` | 八位公司統編 | 字串 |
+| `stock_code` | 四位股票代號 | 字串 |
+| `company_name` | 公司全名 | 字串 |
+| `company_short_name` | 公司簡稱 | 字串 |
+| `market` | 上市／上櫃 | `TWSE` 或 `TPEX` |
+| `research_category` | 研究分類 | `equipment`、`component`、`service` 或 `null` |
+| `selection_reason` | 納入研究原因 | 字串或 `null` |
+| `selection_source_url` | 支持納入研究的佐證網址 | 字串或 `null` |
+
+單筆回傳範例（實際 API 包裝成陣列）：
+
+```json
+{
+  "company_tax_id": "07618057",
+  "stock_code": "2467",
+  "company_name": "志聖工業股份有限公司",
+  "company_short_name": "志聖",
+  "market": "TWSE",
+  "research_category": null,
+  "selection_reason": null,
+  "selection_source_url": null
+}
+```
+
+- API 使用 `CompanyMasterResponse`，允許三個尚待補齊的研究欄位為空值。原有 `CompanyMaster` 嚴格驗證模型保持不變。
+- CSV 的空白值及 PostgreSQL NULL 轉為 JSON `null`，不自行填入推測的研究分類或佐證。Dashboard 可顯示「尚未分類」或「尚未提供」。
+- 非空研究分類、網址仍按模型驗證；必要值不合法或資料來源無法讀取時回傳 HTTP 503。
+- 統編、股票代號請保持字串；與其他資料串接時以 `company_tax_id` 配對，而非公司名稱。
+
+### Dashboard 串接注意事項
+
+- 六個 GET 路由支援本機 CSV / JSON 與 GCP PostgreSQL 查詢，已完成本機 API 測試及 15 家企業的驗收。既有 API 路由及 Pydantic 模型保留。
+- 本機 CORS 已設定完成，允許 Dashboard 開發來源 `http://127.0.0.1:8766`；正式 GCP 前端網址待確認後另行加入。
+- PostgreSQL 建置及資料更新由資料庫負責人管理。後端使用已授權的唯讀帳號；正式部署及 Dashboard 整合仍待驗收。
+- 月營收 API 目前可能以字串表示金額和增減率；Dashboard 計算前應確認型態並轉換，且保留 `reporting_scope`，未確認口徑不得當作合併營收直接比較。
+
+#### CORS 設定與本機串接
+
+| 服務 | 本機網址 |
+| --- | --- |
+| Dashboard（成員 C） | `http://127.0.0.1:8766` |
+| FastAPI | `http://127.0.0.1:8000` |
+
+`company_api.py` 已加入 `CORSMiddleware`：
+
+```python
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:8766"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+```
+
+- 允許來源需完全符合協定、主機及 Port；`localhost` 與 `127.0.0.1` 為不同來源。
+- 目前僅允許 GET 跨來源查詢，不開啟跨來源登入憑證。CORS 是瀏覽器讀取跨來源回應的限制，不是 API 身分驗證。
+- 正式 GCP 前端網址確認後，再將其加入 `allow_origins`，並重新啟動或部署後端；不使用全來源萬用字元。
+- `127.0.0.1` 代表各自的電腦。成員 C 在自己的電腦上測試時，需在該電腦啟動 FastAPI；檔案模式須準備交換資料，PostgreSQL 模式須具備 IAM 授權並啟動本機 Proxy。
+
+啟動 FastAPI 後，在另一個 Windows CMD 視窗執行預檢：
+
+```bat
+curl.exe -i -X OPTIONS http://127.0.0.1:8000/company-master -H "Origin: http://127.0.0.1:8766" -H "Access-Control-Request-Method: GET"
+```
+
+本機已驗證以下回應：
+
+```text
+HTTP/1.1 200 OK
+access-control-allow-origin: http://127.0.0.1:8766
+access-control-allow-methods: GET
+```
+
+預檢通過表示瀏覽器可使用該來源發送允許的 GET 查詢；實際 Dashboard 畫面及資料處理仍需雙方串接測試。
+
+### 自動化測試
+
+#### 原功能回歸測試（檔案模式）
+
+```bat
+set COMPANY_DATA_SOURCE=files
+python -m unittest test_backend -v
+```
+
+目前共 15 項測試，保留原本 V2 資料清洗及輸出、分頁完整性、官方回應錯誤分類、共同名單、Pydantic、原有 API 路由、CSV / JSON 異常及重大訊息錯誤處理；新增企業主檔正常回應與缺值驗證（`test_company_master`）、企業主檔錯誤處理（`test_company_master_errors`），並更新 Swagger 六條路由及回傳模型驗證。另新增兩項 CORS 測試：
+
+| 測試函式 | 驗證內容 |
+| --- | --- |
+| `test_cors_preflight` | 允許的 Dashboard 來源 GET 預檢回傳 200；未授權來源或 POST 預檢回傳 400 |
+| `test_cors_get` | 實際 GET 回應對允許來源包含正確的 CORS 標頭，對未授權來源不附加允許來源標頭 |
+
+測試使用暫存資料及模擬官方回應，不需啟動 Uvicorn、連線政府 API 或 PostgreSQL。
+
+本機回歸測試結果（2026-12-24）：`Ran 15 tests in 0.479s`、`OK`。
+
+#### PostgreSQL API 整合測試與資料對帳
+
+保持 Cloud SQL Auth Proxy 和以 `postgres` 模式啟動的 FastAPI 運行，另開一個已啟用虛擬環境的 CMD 視窗，在專案根目錄執行：
+
+```bat
+python test_backend_postgres.py
+```
+
+測試涵蓋公司清單、單一公司、共同企業主檔、工廠、月營收、重大訊息、404、422，以及五表完整 API 資料內容對帳。對帳依 PostgreSQL 型別轉換後的 API 回傳內容比對，忽略資料列順序，使用唯讀帳號。
+
+2026-12-24 測試庫驗收結果：
+
+| 測試項目 | 結果 |
+| --- | --- |
+| 檔案模式回歸測試 | 15/15 通過（0.479 秒） |
+| PostgreSQL 模式整合測試 | 9/9 通過（32.450 秒） |
+| 自動化測試合計 | 24/24 通過 |
+| API 與 PostgreSQL 資料內容對帳 | 2,526 筆通過 |
+
+| 資料表 | 本次對帳筆數 |
+| --- | ---: |
+| companies | 15 |
+| company_master | 15 |
+| factories | 34 |
+| monthly_revenue | 879 |
+| announcements | 1,583 |
+| 合計 | 2,526 |
+
+上述筆數與時間僅描述本次測試庫快照及本機執行結果，不代表固定資料量或效能保證。已確認本機 API 與目前 PostgreSQL 資料的內容一致；尚未驗證所有原始爬蟲檔案逐欄對帳、正式部署、前端整合或雲端服務身分配置。
+
+### 安全與權限
+
+- `.env`、Google ADC 憑證及含個人帳號或其他機密的本機測試檔不得提交至 GitHub；只提交 `.env.example`。
+- Proxy 僅在本機回環位址提供開發連線，不使用公開監聽位址。
+- 已確認測試帳號對五張表具 SELECT 權限，無 INSERT、UPDATE、DELETE 權限。爬蟲資料匯入、更新與建表另由資料庫負責人管理。
+- 本機 IAM 使用者認證不等於正式部署的工作負載認證；部署時另行確認服務帳號、網路、權限與 CORS。
+
+### 資料來源與後續工作
+
+- 商工資料來源：經濟部商業發展署，商工行政資料開放平臺「公司登記基本資料－應用一」，依政府資料開放授權條款第 1 版提供；實際來源與擷取時間見批次品質報告。
+- 共同交換欄位：`docs/team_data_fields_draft_v0.1_hackmd.md`（團隊整合版本）。
+- 資料庫設計及操作驗收：[`docs/database_design.md`](https://github.com/tiyi8963/semiconductor-intelligence-system/blob/feat/database/docs/database_design.md)、[`docs/database_runbook.md`](https://github.com/tiyi8963/semiconductor-intelligence-system/blob/feat/database/docs/database_runbook.md)。
+- 後續：將 `feat/backend-cloudsql` 的變更提交並建立指向 `backend` 的 Pull Request，與 Dashboard 負責人完成串接，確認正式前端網址、服務身分及 CORS 後部署與驗收。

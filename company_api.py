@@ -283,4 +283,3 @@ def list_company_master():
             status_code=503,
             detail="無法讀取 company_master.csv"
         ) from error
-        raise HTTPException(status_code=503, detail="無法讀取 company_master.csv") from error
