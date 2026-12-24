@@ -51,14 +51,20 @@ adapter.js 將欄位按名稱排序、空值對應 CSV 空欄、正規化換行�
 - 首輪發現總覽順序不同。統一前端排序後，Edge 159.0.4402.78 重跑 tests.html 通過 50/50，涵蓋五頁、篩選、搜尋、CSV 切換、模擬斷線及重試。
 - 早期 CORS 預檢（已由後端 7b94521 更新）允許 http://127.0.0.1:8766 。http://127.0.0.1:8765 和候選來源 https://tiyi8963.github.io 均回傳 400。
 
-## v0.8 限流處理與本機複驗（基準 9b942cc，尚未發布）
+## v0.8 限流處理與本機複驗（基準 9b942cc，已發布 814ccac）
 
 - [後端 PR #4](https://github.com/tiyi8963/semiconductor-intelligence-system/pull/4) 最新檢查版本為 7b94521。依 Jimmy 的 README，Cloud Run 已允許 https://tiyi8963.github.io 的 GET 與 OPTIONS，並公開 Retry-After。五表 SELECT 允許，INSERT、UPDATE、DELETE、TRUNCATE 均不允許。後端 33/33（本機 24、雲端 9）及 2,526 筆一致為後端紀錄，本輪未重跑。
 - 每程序共用 300 GET／60 秒。前端收到 429 依 Retry-After 整數秒或 GMT 日期等待，零秒至少等一秒，無效時退避 60、120 秒。每請求最多重試兩次，同頁採最晚期限並錯開恢復。切換 CSV 取消舊請求及等待，不能提前重置 API 冷卻時間。連線失敗、503、逾時仍走原失敗流程。
 - 為避免消耗正式額度，本機使用既有隔離後端 9831dc5 的 files 模式及 a78a547 快照。Python 整合 4/4，獨立 Edge 設定檔下本機代理及直接 CORS 各 64/64（原 50 項及新增 14 項）。429 由測試頁模擬。五頁、47 條路徑、五表 2,526 筆、7,557 個 null、701 筆 unknown 均符合基準。
 
-## 發布後待驗收
+## 正式 Pages 驗收（2026-12-25，814ccac）
 
-- 等待新版實際發布，先比對線上 adapter.js、index.html、tests.html 與發布版本。關閉本機服務，以全新 Edge 開啟 https://tiyi8963.github.io/semiconductor-intelligence-system/dashboard/ 。
-- 核對正式 Origin 的 CORS、Console、HTTPS Cloud Run 47 條路徑與五表逐欄內容。確認 API 模式沒有 localhost、代理或 CSV 請求。檢查五頁、圖表、篩選、營收比較、公告搜尋與顯示更多、CSV、斷線及重試。節制真實請求，不以正式流量觸發 429。
+[正式 Dashboard](https://tiyi8963.github.io/semiconductor-intelligence-system/dashboard/) 由 feat/dashboard 根目錄發布。GitHub 建置成功，排除快取的 index.html、adapter.js、config.js、tests.html 與 Git 一致（正規化換行）。
+
+- Edge 159.0.4402.78 全新環境，未啟動本機服務。首次檢查因 HTML 差異中止，確認為本機 AdGuard 額外注入 630 位元組後重驗。正式驗收單輪預設直連 Cloud Run HTTPS，47 條不同 GET 均 200，允許正式 Origin 並暴露 Retry-After，無代理或 CSV 混讀。
+- 瀏覽器回應逐欄比對 a78a547 無差異。主檔 15、商工 15、工廠 34、營收 879、公告 1,583，合計 2,526 筆，7,557 個 null、701 筆 unknown。
+- 正式頁面執行 64 項檢查通過。測試程式在正式頁面直接執行，調整 iframe 入口及非 JSON 測試的相對路徑。首輪使用真實 API，後續重複讀取重播該次回應，模擬斷線及 429，實際讀取 GitHub Raw 五檔。涵蓋五頁、企業切換、日期、比較、圖表、搜尋、分頁及重試。未對正式 API 壓測。
+- 無非預期 JS、CORS 或 Mixed Content 錯誤。主機根路徑 /favicon.ico 回傳 404，僅影響圖示。
+
+## 其他追蹤事項
 - Jacky 確認正式環境、備份還原及切換，測試庫紀錄見 feat/database d020841。

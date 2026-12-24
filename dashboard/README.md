@@ -1,6 +1,10 @@
 # 晶鏈情報 Dashboard v0.8 本機操作
 
-## Cloud Run 直接驗收（基準 f631fe9）
+## [正式 Dashboard](https://tiyi8963.github.io/semiconductor-intelligence-system/dashboard/)（v0.8，814ccac）
+
+直接開啟即可使用，無須本機服務。正式 Edge 驗收通過 64 項檢查，首輪 47 條 Cloud Run 路徑逐欄對帳，重複 API 讀取使用當次回應重播，斷線與 429 使用模擬。詳細範圍見[交接紀錄](../docs/dashboard_api_handoff.md)。
+
+## Cloud Run 本機直接驗收
 
 在專案根目錄執行 `python -B dashboard/local_preview.py --cloud`，開啟 [Dashboard](http://127.0.0.1:8766/) 或 [64 項回歸測試](http://127.0.0.1:8766/tests.html)。此模式只提供靜態檔案，不啟動 FastAPI，不轉送 /api。請使用 127.0.0.1，避免切換成不同的來源。下方本機模式與此模式共用 8766，一次只啟動一種。
 
@@ -105,4 +109,4 @@ $env:COMPANY_MASTER_FILE = (Resolve-Path .\data\company_master.csv).Path
 
 API 收到 429 時依 Retry-After 的整數秒數或標準 GMT 日期等待，0 秒至少等 1 秒，缺漏或無效時依序等 60、120 秒。每次請求最多自動重試兩次。頁內共用最晚期限，恢復後前三次發送各保留 300 毫秒間隔。切換來源會取消舊請求與等待，手動重載仍遵守冷卻期限。CSV 不套用 API 限流。每次網路嘗試均有獨立 15 秒逾時。
 
-本輪本機 Python 4/4、Edge 代理與本機直接 CORS 各 64/64。新增案例使用模擬回應，不觸發正式限流。最新修改尚未發布，正式 Pages 驗收待辦。詳見[交接文件](../docs/dashboard_api_handoff.md)。
+本輪本機 Python 4/4、Edge 代理與本機直接 CORS 各 64/64。新增案例使用模擬回應，不觸發正式限流。詳見[交接文件](../docs/dashboard_api_handoff.md)。
