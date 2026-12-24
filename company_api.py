@@ -11,20 +11,29 @@ from pydantic import TypeAdapter
 
 from schemas import Company, Factory, MonthlyRevenue, Announcement, CompanyMasterResponse, TaxId
 
-import psycopg2
-from database import fetch_all
+from database import DatabaseError, fetch_all
 
 app = FastAPI(title="半導體設備公司查詢 API")
 
 # 允許成員 C 的本機 Dashboard 呼叫後端 API。
 # 正式前端網址確認後，再加入允許的來源。
+CORS_ALLOWED_ORIGINS = os.getenv(
+    "CORS_ALLOWED_ORIGINS",
+    "http://127.0.0.1:8766"
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:8766"],
+    allow_origins=[
+        origin.strip()
+        for origin in CORS_ALLOWED_ORIGINS.split(",")
+        if origin.strip()
+    ],
     allow_credentials=False,
     allow_methods=["GET"],
     allow_headers=["*"],
 )
+
 DATA_SOURCE = os.getenv("COMPANY_DATA_SOURCE", "files")
 DATA_DIR = Path(os.environ.get("COMPANY_DATA_DIR", Path(__file__).resolve().parent / "data" / "processed"))
 COMPANIES_FILE = Path(os.environ.get("COMPANIES_FILE", DATA_DIR / "companies.json"))
@@ -55,7 +64,7 @@ def load_companies():
             )
             return COMPANIES.validate_python(records)
 
-        except (psycopg2.Error, ValueError, KeyError) as error:
+        except (DatabaseError, ValueError, KeyError) as error:
             raise HTTPException(
                 status_code=503,
                 detail="無法讀取 PostgreSQL 公司資料"
@@ -124,7 +133,7 @@ def company_rows(tax_id: str, filename: str, model):
 
             return [model.model_validate(row) for row in records]
 
-        except (psycopg2.Error, ValueError, KeyError) as error:
+        except (DatabaseError, ValueError, KeyError) as error:
             raise HTTPException(
                 503, "無法讀取 PostgreSQL 明細資料"
             ) from error
@@ -238,7 +247,7 @@ def list_company_master():
                 for row in records
             ]
 
-        except (psycopg2.Error, ValueError, KeyError) as error:
+        except (DatabaseError, ValueError, KeyError) as error:
             raise HTTPException(
                 status_code=503,
                 detail="無法讀取 PostgreSQL 共同企業主檔"
