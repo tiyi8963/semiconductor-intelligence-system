@@ -1,6 +1,6 @@
 ## 成員 B：商工資料蒐集、清洗與 FastAPI 後端
 
-負責經濟部商工登記資料的擷取、清洗、欄位驗證及後端 API。已完成 FastAPI 串接團隊的 Google Cloud SQL PostgreSQL 測試資料庫，並透過 Docker 部署至 GCP Cloud Run，提供六個公開唯讀 GET API，同時保留本機 CSV / JSON 資料來源。2026-12-25 已完成雲端 API、POST 拒絕、CORS 與資料對帳測試；Dashboard 正式串接及部署仍待驗收。
+負責經濟部商工登記資料的擷取、清洗、欄位驗證及後端 API。已完成 FastAPI 串接團隊的 Google Cloud SQL PostgreSQL 測試資料庫，並透過 Docker 部署至 GCP Cloud Run，提供六個公開唯讀 GET API，同時保留本機 CSV / JSON 資料來源。2026-12-25 已完成雲端 API、POST 拒絕、CORS、Rate Limiting、資料對帳與五表唯讀權限查核。Dashboard v0.8 已串接 Cloud Run 並部署 GitHub Pages（成員 C 回報）；正式網站端到端驗收仍待完成。
 
 ### 主要程式
 
@@ -8,11 +8,12 @@
 | --- | --- |
 | `gcis_companies_v2.py` | 商工登記資料擷取與清洗（V2.0.1） |
 | `schemas.py` | Pydantic 資料模型與欄位驗證 |
-| `company_api.py` | FastAPI 公司、工廠、月營收、重大訊息及共同企業主檔查詢與 CORS 設定 |
+| `company_api.py` | FastAPI 公司、工廠、月營收、重大訊息及共同企業主檔查詢、CORS 與 Rate Limiting |
 | `database.py` | PostgreSQL Proxy / Connector 連線、唯讀交易及參數化查詢管理 |
 | `.env.example` | 資料庫連線及資料來源設定範例 |
 | `test_backend.py` | V2 ETL、資料模型、檔案模式 API 及 CORS 回歸測試 |
 | `test_backend_postgres.py` | PostgreSQL API 整合測試與資料內容對帳 |
+| `test_rate_limit.py` | 滑動視窗限流、HTTP 429、並行請求、CORS 及預檢測試 |
 | `requirements.txt` | 專案 Python 套件清單 |
 | `Dockerfile` | Cloud Run 容器建構與啟動設定 |
 | `.dockerignore` | Docker 建構檔案白名單 |
@@ -209,6 +210,7 @@ PostgreSQL 模式的 API 使用 `public` 下的五張資料表，以參數化 SQ
 | 最小／最大執行個體 | 0／2 |
 | Concurrency | 8 |
 | API 存取 | 公開唯讀 GET |
+| Rate Limiting | 每個 Python 程序 300 次 GET／60 秒，共享額度 |
 
 #### 雲端 API 網址
 
@@ -234,7 +236,9 @@ Cloud Run 專用服務帳號須具備 Cloud SQL Client、Cloud SQL Instance User
 | `INSTANCE_CONNECTION_NAME` | 實際執行個體連線名稱（PROJECT_ID:REGION:INSTANCE_ID） |
 | `DB_NAME` | `semiconductor_intelligence` |
 | `DB_USER` | Cloud SQL PostgreSQL IAM 服務帳號名稱（省略 .gserviceaccount.com 後綴） |
-| `CORS_ALLOWED_ORIGINS` | Dashboard Origin 清單，以逗號分隔 |
+| `CORS_ALLOWED_ORIGINS` | Dashboard Origin 清單，以逗號分隔（含 https://tiyi8963.github.io） |
+| `API_RATE_LIMIT_REQUESTS` | `300`（預設） |
+| `API_RATE_LIMIT_WINDOW_SECONDS` | `60`（預設） |
 
 雲端環境不得混用本機個人帳號設定，不需上傳 .env 或 ADC 憑證。
 
@@ -263,6 +267,20 @@ gcloud run deploy semiconductor-api ^
 
 團隊同意所有 API 回傳資料公開後，才授予此 API 服務的 allUsers 角色 roles/run.invoker（Cloud Run Invoker）。更新既有服務時應確認公開權限仍符合團隊決議；不需要公開資料庫或擴大 PostgreSQL 權限。
 
+#### 更新 Rate Limiting 部署
+
+已驗證修訂版本 `semiconductor-api-00003-fgt` 成功部署，後續再更新正式網域 CORS。既有 API 網址與其餘環境變數不變。從專案根目錄更新服務的 CMD 範例：
+
+```bat
+gcloud run deploy semiconductor-api ^
+  --source . ^
+  --project PROJECT_ID ^
+  --region asia-east1 ^
+  --update-env-vars "API_RATE_LIMIT_REQUESTS=300,API_RATE_LIMIT_WINDOW_SECONDS=60"
+```
+
+更新既有服務時採用 --update-env-vars，以保留資料庫及 CORS 設定；正式 CORS 清單可在 Cloud Run 的環境變數頁面編輯。
+
 ### API 路由
 
 | 方法 | 路由 | 用途 |
@@ -281,6 +299,7 @@ gcloud run deploy semiconductor-api ^
 | 200 | 查詢成功；公司存在且無對應明細時回傳空陣列 `[]` |
 | 404 | 查無指定統編的公司 |
 | 405 | 不支援的 HTTP 方法，例如 POST /companies |
+| 429 | GET 請求超過限流額度，依 Retry-After 標頭建議的秒數稍後重試 |
 | 422 | 統編格式不符合規定 |
 | 503 | 資料檔尚未就緒、資料庫查詢失敗或資料驗證失敗 |
 
@@ -340,14 +359,19 @@ Dashboard 以 HTTPS 呼叫公開 GET API，不需要 IAM Token 或資料庫憑�
 python -m http.server 8766 --bind 127.0.0.1 --directory dashboard
 ```
 
-瀏覽器開啟 <http://127.0.0.1:8766>。此方式直接讀取 config.js，不使用會產生本機代理設定的 local_preview.py 一般模式。Dashboard 正式部署後，請提供正式網站 Origin 給成員 B 設定 CORS。報告時只需要瀏覽器及網路；正式 Dashboard 串接與畫面驗收尚待完成。
+瀏覽器開啟 <http://127.0.0.1:8766>。此方式直接讀取 config.js，不使用會產生本機代理設定的 local_preview.py 一般模式。Dashboard v0.8 已部署至 GitHub Pages（成員 C 回報），正式 Origin 的 CORS 已設定並驗證。報告使用者只需要瀏覽器及網路，不需 Python、Google Cloud CLI 或本機 Proxy。
+
+- 正式 Dashboard：<https://tiyi8963.github.io/semiconductor-intelligence-system/dashboard/>
+- 前端交付：feat/dashboard，Commit 9b942cc（成員 C 回報）。
+- C 回報 50/50 項 HTTPS 測試通過、47 條實際 API 請求路徑正常、五表 2,526 筆資料對帳一致。47 條為前端實際請求路徑，不代表後端新增 47 個不同路由。
+- 正式網站端到端驗收仍待成員 C 完成。
 
 #### CORS 設定
 
 允許來源由 `CORS_ALLOWED_ORIGINS` 環境變數控制，預設為 http://127.0.0.1:8766；多個來源使用逗號分隔，例如：
 
 ```dotenv
-CORS_ALLOWED_ORIGINS=http://127.0.0.1:8766,http://localhost:8766
+CORS_ALLOWED_ORIGINS=http://127.0.0.1:8766,http://localhost:8766,https://tiyi8963.github.io
 ```
 
 ```python
@@ -361,12 +385,13 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],
 )
 ```
 
 - Origin 必須符合協定、主機與連接埠，不包含路徑或結尾斜線；localhost 與 127.0.0.1 是不同的來源。
 - 僅允許 GET，不開啟跨來源登入憑證，不使用全來源萬用字元。
-- 正式前端網址確認後，在 Cloud Run 環境變數加入該 Origin 並部署新修訂版本。
+- 已新增正式前端 Origin https://tiyi8963.github.io 至 Cloud Run CORS_ALLOWED_ORIGINS，保留既有本機來源；後續變更 Origin 時須部署新修訂版本。
 - CORS 是瀏覽器跨來源讀取限制，不是 API 身分驗證或防爬蟲機制。
 
 #### CORS 與 HTTP 方法驗證
@@ -378,6 +403,28 @@ curl.exe -i -X POST -H "Content-Type: application/json" -d "{}" https://semicond
 ```
 
 2026-12-25 驗證：允許來源回傳 200 與 access-control-allow-origin: http://127.0.0.1:8766；未允許來源回傳 200 但不附加允許來源標頭；POST /companies 回傳 405 與 allow: GET。本機 GET 預檢及錯誤來源／方法預檢也已於原回歸測試驗證。
+
+#### 正式 GitHub Pages 網域驗證
+
+```bat
+curl.exe -s -D - -o NUL -H "Origin: https://tiyi8963.github.io" https://semiconductor-api-527232370885.asia-east1.run.app/companies
+curl.exe -i -X OPTIONS -H "Origin: https://tiyi8963.github.io" -H "Access-Control-Request-Method: GET" https://semiconductor-api-527232370885.asia-east1.run.app/companies
+```
+
+2026-12-25 正式來源 GET 及 OPTIONS 均回傳 HTTP 200；兩者帶有正確的 Access-Control-Allow-Origin，且 OPTIONS 回應允許 GET。GET 回應亦暴露 Retry-After 標頭供跨來源前端讀取。
+
+### API Rate Limiting
+
+在 company_api.py 使用執行緒安全的滑動時間視窗（Sliding Window）Middleware，不需要 Redis、額外 Python 套件或其他基礎設施。每個 Python 程序共享 60 秒內 300 次 GET 的額度，包含 API 及文件等 GET 路徑；OPTIONS 與非 GET 請求不扣除額度，原有非 GET 方法處理維持不變。超出限制在執行路由及資料查詢前回傳 HTTP 429，包含 Retry-After（建議等待秒數）與 Cache-Control: no-store。
+
+```dotenv
+API_RATE_LIMIT_REQUESTS=300
+API_RATE_LIMIT_WINDOW_SECONDS=60
+```
+
+CORS Middleware 包住限流 Middleware，使允許來源可讀取 429 狀態及 Retry-After 標頭。Swagger 六條 GET 路由均記載 429。
+
+限流額度是每個 Python 程序由所有使用者共享，不是每位使用者／IP 或整個 Cloud Run 的全域上限。擴縮容或程序重新啟動可能改變實際可用額度或重置計數，429 回應本身仍可能產生運算及流量費用。這個機制不能保證雲端費用上限，也不能完整防禦惡意大量流量。Dashboard 遇到 429 應依 Retry-After 稍後重試，避免密集重試。
 
 ### 自動化測試
 
@@ -398,6 +445,17 @@ python -m unittest test_backend -v
 測試使用暫存資料及模擬官方回應，不需啟動 Uvicorn、連線政府 API 或 PostgreSQL。
 
 本機回歸測試結果：2026-12-24 與後續 Cloud Run 部署前的檔案模式回歸測試均為 15/15 通過。
+
+#### Rate Limiting 測試
+
+```bat
+set COMPANY_DATA_SOURCE=files
+python -m unittest test_backend test_rate_limit -v
+```
+
+新增 9 項測試，涵蓋滑動視窗、額度恢復、並行請求、非法設定、429 回應與不執行下游查詢、GET 路徑共享額度、CORS 與 Retry-After、OPTIONS 與 POST，以及 Swagger 429 文件。使用本機 ASGI 測試，不需要 Uvicorn、資料庫或對公開 API 發送大量請求。
+
+2026-12-25 本機原回歸與限流合計 24/24 通過（0.332 秒，使用者端）。雲端 Swagger 已確認 429 文件；尚未對公開服務進行超額流量壓力測試。
 
 #### PostgreSQL API 整合測試與資料對帳
 
@@ -425,12 +483,15 @@ python test_backend_postgres.py
 
 | 測試項目 | 結果 |
 | --- | --- |
-| 檔案模式回歸測試 | 15/15 通過（部署前獨立測試） |
-| Cloud Run PostgreSQL 模式整合測試 | 9/9 通過（29.344 秒） |
-| 自動化測試合計 | 24/24 通過 |
+| 檔案模式回歸測試 | 15/15 通過 |
+| Cloud Run PostgreSQL 模式整合測試（限流部署後） | 9/9 通過（27.948 秒） |
+| Rate Limiting 自動化測試 | 9/9 通過 |
+| 後端自動化測試合計 | 33/33 通過（本機 24 項、雲端 9 項分開執行） |
 | POST /companies | 405 Method Not Allowed |
 | 公開 API 無痕視窗存取 | 通過 |
 | CORS 指定來源及未允許來源 | 通過 |
+| 正式 GitHub Pages GET／OPTIONS | 均為 HTTP 200，允許正式 Origin |
+| 雲端 Swagger 429 文件 | 已確認 |
 | API 與 PostgreSQL 資料內容對帳 | 2,526 筆通過 |
 
 | 資料表 | 本次對帳筆數 |
@@ -449,9 +510,10 @@ python test_backend_postgres.py
 - `.env`、Google ADC 憑證、服務帳號金鑰及含個人帳號的本機測試檔不得提交至 GitHub；只提交 `.env.example`。個人連線測試與專案專用除錯設定不納入此次部署程式碼。
 - Proxy 僅在本機回環位址提供開發連線，不使用公開監聽位址。
 - 公開的是 Cloud Run GET API，而非 PostgreSQL 的存取權限。爬蟲資料匯入、更新與建表由資料庫負責人管理。
-- 已確認該服務帳號具有五表 SELECT 查詢能力；其完整寫入權限、物件擁有權及角色繼承仍需團隊查核，不以程式唯讀設定取代資料庫授權。
+- 2026-12-25 Cloud SQL Studio 查核：服務帳號對 public 的五張業務資料表 SELECT 均為 true，INSERT、UPDATE、DELETE、TRUNCATE 均為 false；角色查詢顯示服務帳號及 cloudsqliamserviceaccount 均無 SUPERUSER、CREATEROLE、CREATEDB、BYPASSRLS 屬性。
+- 資料庫 CONNECT 與 public schema USAGE 為 true；資料庫 CREATE（建立 schema）、public schema CREATE（建立物件）及 public 資料表擁有者角色測試均為 false。上述確認範圍為此資料庫的五張業務表及已查核的角色／schema 權限，不代表對所有資料庫物件或所有潛在權限的完整稽核。
 - 公開 API 可被任何 HTTP 用戶端呼叫，CORS 無法阻擋 curl 或其他伺服器端程式。團隊須確認所有回傳欄位均可公開。
-- 最小執行個體 0、最大執行個體 2，並不代表費用上限。建議設定 GCP 預算警示、請求頻率限制及監控，避免非預期流量。
+- 最小執行個體 0、最大執行個體 2，不代表費用上限。依部署負責人確認，已設定 Cloud Run 每月 US$5 預算警示，實際支出門檻為 50%／80%／100%；已部署每程序限流。預算警示並非強制停用或費用上限，仍應持續監控。
 - 如需恢復私人 API，移除該 Cloud Run 服務的 allUsers Cloud Run Invoker 授權，並確認不存在其他公開存取設定。
 
 ### 資料來源與後續工作
@@ -467,8 +529,12 @@ python test_backend_postgres.py
 - [x] Cloud SQL Connector 與 IAM 驗證。
 - [x] 公開 API 存取、POST 拒絕及 CORS 測試。
 - [x] 雲端 API 整合測試與完整資料對帳。
-- [ ] 確認服務帳號完整唯讀權限及公開欄位範圍。
-- [ ] 提交 feat/backend-cloudrun 分支及建立 Pull Request（目標分支依團隊協作流程確認）。
-- [ ] Dashboard 正式 API 串接、部署及正式 Origin 設定。
-- [ ] 設定 GCP 預算警示、請求頻率限制及監控。
+- [x] 查核五張業務表讀寫權限、角色高階權限及 schema 建立／資料表擁有者角色。
+- [ ] 持續確認公開欄位範圍及其他未涵蓋的資料庫權限。
+- [x] 初版 feat/backend-cloudrun 已 Push 並建立新版 Pull Request，舊版 PR 已關閉。
+- [ ] 提交 Rate Limiting 與本次文件更新至 feat/backend-cloudrun。
+- [x] Dashboard 正式 API 串接及 GitHub Pages 部署（成員 C 回報）。
+- [x] 正式 Origin CORS 設定及 GET／OPTIONS 驗證。
+- [x] 設定 Cloud Run 預算警示、實作與部署 Rate Limiting。
+- [ ] 持續監控流量與費用。
 - [ ] 系統整合驗收。

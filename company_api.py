@@ -1,12 +1,17 @@
 import csv
 import json
 import os
+from collections import deque
+from math import ceil
 from pathlib import Path
+from threading import Lock
+from time import monotonic
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException
 from fastapi import Path as ApiPath
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import TypeAdapter
 
 from schemas import Company, Factory, MonthlyRevenue, Announcement, CompanyMasterResponse, TaxId
@@ -14,6 +19,75 @@ from schemas import Company, Factory, MonthlyRevenue, Announcement, CompanyMaste
 from database import DatabaseError, fetch_all
 
 app = FastAPI(title="半導體設備公司查詢 API")
+
+
+class SlidingWindowRateLimiter:
+    """每個 Python 程序共用的滑動時間視窗限流器。"""
+
+    def __init__(self, limit, window_seconds, clock=monotonic):
+        if limit <= 0 or window_seconds <= 0:
+            raise ValueError("API 限流次數與統計秒數必須大於 0")
+
+        self.limit = limit
+        self.window_seconds = window_seconds
+        self.clock = clock
+        self.timestamps = deque()
+        self.lock = Lock()
+
+    def acquire(self):
+        """允許請求時回傳 None，否則回傳建議等待秒數。"""
+        with self.lock:
+            now = self.clock()
+            cutoff = now - self.window_seconds
+
+            while self.timestamps and self.timestamps[0] <= cutoff:
+                self.timestamps.popleft()
+
+            if len(self.timestamps) >= self.limit:
+                remaining = self.timestamps[0] + self.window_seconds - now
+                return max(1, ceil(remaining))
+
+            self.timestamps.append(now)
+            return None
+
+
+class RateLimitMiddleware:
+    """在 GET 路由執行前限流，不消耗資料庫連線。"""
+
+    def __init__(self, app, limiter):
+        self.app = app
+        self.limiter = limiter
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] == "GET":
+            retry_after = self.limiter.acquire()
+
+            if retry_after is not None:
+                response = JSONResponse(
+                    status_code=429,
+                    content={"detail": "請求過於頻繁，請稍後再試"},
+                    headers={
+                        "Retry-After": str(retry_after),
+                        "Cache-Control": "no-store",
+                    },
+                )
+                await response(scope, receive, send)
+                return
+
+        # OPTIONS 預檢和非 GET 請求保留原本處理方式。
+        await self.app(scope, receive, send)
+
+
+# 所有 GET 請求共享同一個程序的額度（不是每個 IP 的額度）。
+# 設定錯誤時會在啟動時報錯，避免悄悄取消限流。
+rate_limiter = SlidingWindowRateLimiter(
+    limit=int(os.getenv("API_RATE_LIMIT_REQUESTS", "300")),
+    window_seconds=int(os.getenv("API_RATE_LIMIT_WINDOW_SECONDS", "60")),
+)
+app.add_middleware(RateLimitMiddleware, limiter=rate_limiter)
+
+# CORS 必須在限流之後加入，才能包住限流回應，
+# 讓允許來源的 Dashboard 也能讀取 HTTP 429 狀態。
 
 # 允許成員 C 的本機 Dashboard 呼叫後端 API。
 # 正式前端網址確認後，再加入允許的來源。
@@ -32,6 +106,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],
 )
 
 DATA_SOURCE = os.getenv("COMPANY_DATA_SOURCE", "files")
@@ -45,10 +120,21 @@ TAX_ID = TypeAdapter(TaxId)
 COMPANIES = TypeAdapter(list[Company])
 
 
-DATA_UNAVAILABLE = {503: {"description": "資料檔尚未就緒或無法讀取"}}
+COMMON_API_ERRORS = {
+    429: {
+        "description": "請求過於頻繁，請依 Retry-After 標頭稍後重試",
+        "headers": {
+            "Retry-After": {
+                "description": "建議等待秒數",
+                "schema": {"type": "integer"},
+            }
+        },
+    },
+    503: {"description": "資料檔尚未就緒或無法讀取"},
+}
 COMPANY_LOOKUP_ERRORS = {
     404: {"description": "查無此統編的公司"},
-    **DATA_UNAVAILABLE,
+    **COMMON_API_ERRORS,
 }
 
 
@@ -190,7 +276,7 @@ def company_rows(tax_id: str, filename: str, model):
 
 
 @app.get("/companies", response_model=list[Company], summary="列出研究公司",
-         responses=DATA_UNAVAILABLE)
+         responses=COMMON_API_ERRORS)
 def list_companies():
     return load_companies()
 
@@ -228,7 +314,7 @@ def list_announcements(tax_id: CompanyPath):
     "/company-master",
     response_model=list[CompanyMasterResponse],
     summary="查詢共同企業主檔",
-    responses=DATA_UNAVAILABLE
+    responses=COMMON_API_ERRORS
 )
 def list_company_master():
     # PostgreSQL 模式
