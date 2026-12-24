@@ -49,10 +49,16 @@ adapter.js 將欄位按名稱排序、空值對應 CSV 空欄、正規化換行�
 - 六種 GET 路由皆回傳 200。Dashboard 載入 47 條路徑，另查 15 家單一企業，均與清單一致。
 - HTTPS 五表回應共 2,526 筆，逐欄比對 a78a547 無差異，保留 7,557 個 null 與 701 筆 unknown。
 - 首輪發現總覽順序不同。統一前端排序後，Edge 159.0.4402.78 重跑 tests.html 通過 50/50，涵蓋五頁、篩選、搜尋、CSV 切換、模擬斷線及重試。
-- CORS 預檢允許 http://127.0.0.1:8766 。http://127.0.0.1:8765 和候選來源 https://tiyi8963.github.io 均回傳 400。
+- 早期 CORS 預檢（已由後端 7b94521 更新）允許 http://127.0.0.1:8766 。http://127.0.0.1:8765 和候選來源 https://tiyi8963.github.io 均回傳 400。
 
-## 待確認
+## v0.8 限流處理與本機複驗（基準 9b942cc，尚未發布）
 
-- Jimmy 確認 Cloud Run 部署版本、PostgreSQL 連線、唯讀交易與 Asia/Taipei 時區。前端對帳無法證明資料庫來源。
-- 團隊確定正式前端網域後，由 Jimmy 確認 CORS，再從該網域複驗。前端尚未部署，人工視覺審查待辦。
+- [後端 PR #4](https://github.com/tiyi8963/semiconductor-intelligence-system/pull/4) 最新檢查版本為 7b94521。依 Jimmy 的 README，Cloud Run 已允許 https://tiyi8963.github.io 的 GET 與 OPTIONS，並公開 Retry-After。五表 SELECT 允許，INSERT、UPDATE、DELETE、TRUNCATE 均不允許。後端 33/33（本機 24、雲端 9）及 2,526 筆一致為後端紀錄，本輪未重跑。
+- 每程序共用 300 GET／60 秒。前端收到 429 依 Retry-After 整數秒或 GMT 日期等待，零秒至少等一秒，無效時退避 60、120 秒。每請求最多重試兩次，同頁採最晚期限並錯開恢復。切換 CSV 取消舊請求及等待，不能提前重置 API 冷卻時間。連線失敗、503、逾時仍走原失敗流程。
+- 為避免消耗正式額度，本機使用既有隔離後端 9831dc5 的 files 模式及 a78a547 快照。Python 整合 4/4，獨立 Edge 設定檔下本機代理及直接 CORS 各 64/64（原 50 項及新增 14 項）。429 由測試頁模擬。五頁、47 條路徑、五表 2,526 筆、7,557 個 null、701 筆 unknown 均符合基準。
+
+## 發布後待驗收
+
+- 等待新版實際發布，先比對線上 adapter.js、index.html、tests.html 與發布版本。關閉本機服務，以全新 Edge 開啟 https://tiyi8963.github.io/semiconductor-intelligence-system/dashboard/ 。
+- 核對正式 Origin 的 CORS、Console、HTTPS Cloud Run 47 條路徑與五表逐欄內容。確認 API 模式沒有 localhost、代理或 CSV 請求。檢查五頁、圖表、篩選、營收比較、公告搜尋與顯示更多、CSV、斷線及重試。節制真實請求，不以正式流量觸發 429。
 - Jacky 確認正式環境、備份還原及切換，測試庫紀錄見 feat/database d020841。

@@ -10,15 +10,70 @@ const checksums = {
   revenue:"b69430deb3474460d24d2d5c97f0e4fcc3f2272afa102adb4dd3ab455a5266af",
   events:"a7280286f2f77fc7b1956f0b1c10bef7d881e1273cac6f3fc85c7535f19f6106"
 };
-async function request(url,kind,signal,timeout=config.timeout) {
+// 同頁 API 共用冷卻期限，切換來源可停止等待，但不重設伺服器限制。
+let apiResumeAt=0, pacedStarts=0;
+function retryDelay(header,attempt) {
+  const value=header?.trim() || "";
+  const seconds=Number(value);
+  if (/^\d+$/.test(value) && Number.isSafeInteger(seconds*1000))
+    return Math.max(1000,seconds*1000);
+  const date=Date.parse(value);
+  if (Number.isFinite(date) && new Date(date).toUTCString()===value && date>Date.now())
+    return date-Date.now();
+  return attempt===0 ? 60000 : 120000;
+}
+function pauseApi(ms,signal) {
+  return new Promise((resolve,reject)=>{
+    signal?.throwIfAborted();
+    function cancel(){
+      clearTimeout(timer);
+      reject(signal.reason);
+    }
+    const timer=setTimeout(()=>{
+      signal?.removeEventListener("abort",cancel);
+      resolve();
+    },Math.min(ms,2147483647));
+    signal?.addEventListener("abort",cancel,{once:true});
+  });
+}
+async function request(url,kind,signal,timeout=config.timeout,onWait) {
+  if(kind==="csv")return fetchOnce(url,kind,signal,timeout);
+  for(let attempt=0;;attempt++){
+    let remaining, waited=false;
+    while((remaining=apiResumeAt-performance.now())>0){
+      waited=true;
+      signal?.throwIfAborted();
+      onWait?.(Math.ceil(remaining/1000),attempt);
+      await pauseApi(remaining,signal);
+    }
+    signal?.throwIfAborted();
+    // 同時醒來時只有第一個能取得時段，其他請求重新檢查期限。
+    if(pacedStarts>0){
+      pacedStarts--;
+      apiResumeAt=performance.now()+300;
+    }
+    if(waited)onWait?.(0,attempt);
+    const result=await fetchOnce(url,kind,signal,timeout);
+    signal?.throwIfAborted();
+    if(!result.limited)return result.body;
+    apiResumeAt=Math.max(apiResumeAt,performance.now()+retryDelay(result.header,attempt));
+    pacedStarts=3;
+    if(attempt===2)throw Error(url+" · HTTP 429，已重試兩次，請稍後再試");
+  }
+}
+async function fetchOnce(url,kind,signal,timeout) {
   const timer = AbortSignal.timeout(timeout);
   try {
     const r = await fetch(url,{credentials:"omit",cache:"no-store",redirect:"error",
       signal:signal ? AbortSignal.any([timer,signal]) : timer});
+    if (r.status===429 && kind!=="csv") {
+      r.body?.cancel().catch(()=>{});
+      return {limited:true,header:r.headers.get("Retry-After")};
+    }
     if (!r.ok) throw Error("HTTP "+r.status);
     if (kind==="csv") return await r.text();
     if (!/^application\/json\b/i.test(r.headers.get("content-type")||"")) throw Error("回應不是 JSON");
-    return await r.json();
+    return {body:await r.json()};
   } catch(e) {
     const detail = timer.aborted ? "連線逾時" : e instanceof SyntaxError ? "JSON 格式錯誤" :
       e instanceof TypeError ? "連線失敗，請檢查服務、網路與 CORS" : e.message;
@@ -61,15 +116,16 @@ function apiRoot(base) {
     throw Error("API 僅支援本機 HTTP 或正式 HTTPS");
   return u.href.replace(/\/$/,"");
 }
-async function readApiSnapshot(signal,base=config.apiBase) {
+async function readApiSnapshot(signal,base=config.apiBase,onWait) {
   const api=apiRoot(base), root=api+"/companies";
-  const master=await verifyRows("master",await request(api+"/company-master","json",signal),true);
-  const companies=await verifyRows("companies",await request(root,"json",signal),true);
+  const get=url=>request(url,"json",signal,config.timeout,onWait);
+  const master=await verifyRows("master",await get(api+"/company-master"),true);
+  const companies=await verifyRows("companies",await get(root),true);
   const snapshot={master,companies};
   await Promise.all(["factories","revenue","events"].map(async k=>{
     const records=[];
     for (const {company_tax_id:id} of master) {
-      const rows=await request(root+"/"+id+endpoints[k],"json",signal);
+      const rows=await get(root+"/"+id+endpoints[k]);
       if (!Array.isArray(rows)||!rows.length||rows.some(r=>r?.company_tax_id!==id))
         throw Error(labels[k]+" "+id+" 明細缺漏、格式或企業不符");
       records.push(...rows);

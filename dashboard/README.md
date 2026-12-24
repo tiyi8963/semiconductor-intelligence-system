@@ -2,7 +2,7 @@
 
 ## Cloud Run 直接驗收（基準 f631fe9）
 
-在專案根目錄執行 `python -B dashboard/local_preview.py --cloud`，開啟 [Dashboard](http://127.0.0.1:8766/) 或 [50 項回歸測試](http://127.0.0.1:8766/tests.html)。此模式只提供靜態檔案，不啟動 FastAPI，不轉送 /api。請使用 127.0.0.1，避免切換成不同的來源。下方本機模式與此模式共用 8766，一次只啟動一種。
+在專案根目錄執行 `python -B dashboard/local_preview.py --cloud`，開啟 [Dashboard](http://127.0.0.1:8766/) 或 [64 項回歸測試](http://127.0.0.1:8766/tests.html)。此模式只提供靜態檔案，不啟動 FastAPI，不轉送 /api。請使用 127.0.0.1，避免切換成不同的來源。下方本機模式與此模式共用 8766，一次只啟動一種。
 
 瀏覽器預設直連 https://semiconductor-api-527232370885.asia-east1.run.app，`?mode=csv` 改讀 GitHub Raw 固定快照。兩者都需要網路。發布至其他網域前須確認該來源的 CORS。若更新資料版本，請同步核對 index.html 中的企業展示順序及 adapter.js 的校驗值。
 
@@ -75,7 +75,7 @@ $env:COMPANY_MASTER_FILE = (Resolve-Path .\data\company_master.csv).Path
 .\.venv\Scripts\python.exe -B dashboard/test_snapshot.py
 ~~~
 
-在 Edge 開啟 [前端測試](http://127.0.0.1:8766/tests.html)，等待「完成 50 項」（相較 v0.7 新增主檔與純 API 檢查）。保留 18765 為未監聽狀態。測試只在自己的 iframe 切換、模擬無服務及延遲真實回應。不要在測試期間操作 iframe。出現 FAIL 時保留訊息並核對下表。
+在 Edge 開啟 [前端測試](http://127.0.0.1:8766/tests.html)，等待「完成 64 項」（原 50 項加 14 項模擬測試）。保留 18765 為未監聽狀態。測試只在自己的 iframe 切換、模擬無服務及延遲真實回應。不要在測試期間操作 iframe。出現 FAIL 時保留訊息並核對下表。
 
 | 現象 | 檢查方式 |
 |---|---|
@@ -99,4 +99,10 @@ $env:COMPANY_MASTER_FILE = (Resolve-Path .\data\company_master.csv).Path
 
 未帶參數時，8766 以 /api 轉送白名單 GET 至本機 8000。--direct 直接呼叫本機 8000。--static 使用 8765，請指定 ?mode=csv，該來源未通過 Cloud Run CORS。不可將本機代理部署到正式環境。
 
-本機回歸紀錄見 [交接文件](../docs/dashboard_api_handoff.md)。Cloud Run 回應已與固定快照核對，實際 PostgreSQL 連線仍待 Jimmy 確認。
+## 7. 限流及驗收範圍
+
+後端 `feat/backend-cloudrun 7b94521`（PR #4）記錄正式 Origin `https://tiyi8963.github.io` 的 GET 和 OPTIONS 已通過，跨來源可讀 Retry-After。每個後端程序的所有使用者共享 60 秒 300 次 GET。優先用本機 files 模式回歸，避免重複執行雲端測試。測試頁原有重試及切換流程會多次載入完整資料。
+
+API 收到 429 時依 Retry-After 的整數秒數或標準 GMT 日期等待，0 秒至少等 1 秒，缺漏或無效時依序等 60、120 秒。每次請求最多自動重試兩次。頁內共用最晚期限，恢復後前三次發送各保留 300 毫秒間隔。切換來源會取消舊請求與等待，手動重載仍遵守冷卻期限。CSV 不套用 API 限流。每次網路嘗試均有獨立 15 秒逾時。
+
+本輪本機 Python 4/4、Edge 代理與本機直接 CORS 各 64/64。新增案例使用模擬回應，不觸發正式限流。最新修改尚未發布，正式 Pages 驗收待辦。詳見[交接文件](../docs/dashboard_api_handoff.md)。

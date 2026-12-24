@@ -62,7 +62,15 @@ async function load(){
   $("status").classList.remove("ready");
   $("status").textContent="正在載入並核對 "+sourceLabel()+"…";
   try{
-    const snapshot=await (source.value==="api"?readApiSnapshot:readCsvSnapshot)(task.signal);
+    const onWait=(seconds,attempt)=>{
+      if(task!==pending || task.signal.aborted)return;
+      const action=attempt?"第 "+attempt+"/2 次重試":"繼續載入";
+      $("status").textContent=seconds
+        ?"API 限流（HTTP 429），約 "+seconds+" 秒後"+action+"。切換至 CSV 可取消等待。"
+        :"正在重新載入並核對 API 資料…";
+    };
+    const snapshot=await (source.value==="api"
+      ?readApiSnapshot(task.signal,config.apiBase,onWait):readCsvSnapshot(task.signal));
     if(task!==pending)return;
     data=snapshot;
     names=Object.fromEntries(data.master.map(r=>[r.company_tax_id,r.company_short_name]));
