@@ -12,7 +12,7 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parents[1] / "data"
 TAX = "company_tax_id"
 TABLES = {
-    "company_master": (15, [TAX], None),
+    "company_master": (15, [TAX], "/company-master"),
     "processed/companies": (15, [TAX], ""),
     "processed/factories": (34, ["factory_registration_id"], "/factories"),
     "processed/monthly_revenue": (879, [TAX, "revenue_month", "reporting_scope"], "/monthly-revenue"),
@@ -46,6 +46,22 @@ class Snapshot(unittest.TestCase):
                     server.shutdown()
                     worker.join()
 
+    def test_cors(self):
+        direct = http.client.HTTPConnection("127.0.0.1", 8000, timeout=15)
+        self.addCleanup(direct.close)
+        for origin, method, status in (("http://127.0.0.1:8766", "GET", 200),
+                                       ("http://127.0.0.1:8767", "GET", 400),
+                                       ("http://127.0.0.1:8766", "POST", 400)):
+            direct.request("OPTIONS", "/company-master", headers={"Origin": origin, "Access-Control-Request-Method": method})
+            response = direct.getresponse()
+            self.assertEqual(response.status, status)
+            if status == 200:
+                self.assertEqual(response.getheader("Access-Control-Allow-Origin"), origin)
+                self.assertEqual(response.getheader("Access-Control-Allow-Methods"), "GET")
+            elif origin.endswith("8767"):
+                self.assertIsNone(response.getheader("Access-Control-Allow-Origin"))
+            response.read()
+
     def test_baseline(self):
         master = {r[TAX]: r["stock_code"] for r in read("company_master")}
         for name, (total, fields, _) in TABLES.items():
@@ -70,14 +86,13 @@ class Snapshot(unittest.TestCase):
         self.addCleanup(direct.close)
         self.addCleanup(preview.close)
         for name, (total, fields, suffix) in TABLES.items():
-            if suffix is None:
-                continue
             rows = []
-            for owner in read("company_master") if suffix else [None]:
-                path = "/companies" + ("/" + owner[TAX] + suffix if owner else "")
-                direct.request("GET", path)
+            for owner in read("company_master") if suffix not in ("", "/company-master") else [None]:
+                path = "/company-master" if name == "company_master" else "/companies" + ("/" + owner[TAX] + suffix if owner else "")
+                direct.request("GET", path, headers={"Origin": "http://127.0.0.1:8766"})
                 response = direct.getresponse()
                 self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader("Access-Control-Allow-Origin"), "http://127.0.0.1:8766")
                 body = response.read()
                 preview.request("GET", "/api" + path)
                 forwarded = preview.getresponse()

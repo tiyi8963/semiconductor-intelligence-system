@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8">
-<title>Dashboard v0.7 本機驗收</title><h1>Dashboard v0.7 本機驗收</h1>
+<title>Dashboard v0.8 本機驗收</title><h1>Dashboard v0.8 本機驗收</h1>
 <pre id="report">執行中…</pre><iframe title="Dashboard" width="100%" height="600"></iframe>
 <script>
 const frame=document.querySelector("iframe"),report=document.querySelector("pre");
@@ -87,36 +87,41 @@ async function run(){
     $("reset").click();
     return out;
   }
+  const root=w.eval("apiRoot(config.apiBase)");
   const api=await exercise("api");
-  const resources=()=>w.performance.getEntriesByType("resource").filter(e=>e.name.includes("/api/companies"));
-  check(new Set(resources().map(e=>e.name)).size===46,"46 個不同 API 路徑");
+  const resources=()=>w.performance.getEntriesByType("resource").filter(e=>e.name.startsWith(root+"/"));
+  check(new Set(resources().map(e=>e.name)).size===47,"47 個不同 API 路徑");
+  check(!w.performance.getEntriesByType("resource").some(e=>e.name.includes(".csv")),"API 模式不讀 CSV");
   const ids=[...d.querySelectorAll("[data-company]")].map(x=>x.value);
-  const urls=new Set(resources().map(e=>new URL(e.name).pathname));
-  check(urls.has("/api/companies") && ids.every(id=>["announcements","monthly-revenue","factories"]
-    .every(k=>urls.has("/api/companies/"+id+"/"+k))),"逐家確認三類明細 API");
+  const urls=new Set(resources().map(e=>e.name.slice(root.length)));
+  check(urls.has("/company-master") && urls.has("/companies") && ids.every(id=>["announcements","monthly-revenue","factories"]
+    .every(k=>urls.has("/companies/"+id+"/"+k))),"逐家確認三類明細 API");
   const before=resources().length;
   change("source","csv");
   const csv=await exercise("csv");
   check(resources().length===before,"CSV 無 API 請求");
   for(const k of Object.keys(api))if(api[k]!==csv[k])throw Error("畫面差異 "+k);
   check(true,"兩模式五頁、篩選、搜尋、15 家明細一致");
-  const companies=await w.request("/api/companies","json");
+  const companies=await w.request(root+"/companies","json");
   const subset=companies.filter(r=>r.company_tax_id==="07618057");
   check([...w.reconcileSelection(new Set(pair.split(",")),subset)].join()==="07618057" &&
     w.reconcileSelection(new Set(["84355899"]),subset).size===0,"只保留仍在主檔的企業");
-  const master=await w.readCSV("master");
+  const master=await w.verifyRows("master",await w.request(root+"/company-master","json"),true);
+  check(master.length===15 && master.every(r=>["research_category","selection_reason","selection_source_url"].every(k=>r[k]===null)),"主檔 15 筆、45 個研究欄位 null");
+  await rejects(()=>w.verifyRows("master",master.slice(1),true),/筆數/,"主檔缺漏");
+  await rejects(()=>w.verifyRows("master",master.map((r,i)=>i===0?{...r,research_category:"equipment"}:r),true),/不符/,"主檔異動拒絕");
   await rejects(()=>w.validateSnapshot({master,companies:[companies[0],...companies.slice(0,-1)]}),/識別或關聯/,"重複主鍵");
   await rejects(()=>w.verifyRows("companies",companies.slice(1),true),/筆數/,"缺漏");
   await rejects(()=>w.verifyRows("companies",[companies[0],...companies.slice(0,-1)],true),/不符/,"重複");
   companies[0].company_tax_id=Number(companies[0].company_tax_id);
   await rejects(()=>w.verifyRows("companies",companies,true),/型態/,"統編型態");
   await rejects(()=>w.request("/index.html","json"),/JSON/,"格式錯誤");
-  await rejects(()=>w.request("/api/companies","json",null,0),/逾時/,"逾時");
+  await rejects(()=>w.request(root+"/companies","json",null,0),/逾時/,"逾時");
   check(w.num(null)===null&&w.num("")===null&&w.num("0")===0,"空值與零");
   const real=w.fetch;
   pickPair();
   try{
-    w.fetch=(url,opt)=>real(String(url).includes("/api/")?"http://127.0.0.1:18765/companies":url,opt);
+    w.fetch=(url,opt)=>real(String(url).startsWith(root+"/")?"http://127.0.0.1:18765/companies":url,opt);
     change("source","api");
     await waitFor(()=>!$("retryLoad").hidden);
     check($("source").value==="api"&&$("status").textContent.includes("連線失敗")&&!d.querySelector("main>section:not([hidden])"),"無服務時不展示舊值或自動切換");

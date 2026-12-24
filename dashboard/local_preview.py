@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent
 HOST, PORT = "127.0.0.1", 8766
 UPSTREAM = ("127.0.0.1", 8000)
-API = re.compile(r"/api/companies(?:/[0-9]{8}(?:/(?:factories|monthly-revenue|announcements))?)?")
+DIRECT = False
+API = re.compile(r"/api/(?:company-master|companies(?:/[0-9]{8}(?:/(?:factories|monthly-revenue|announcements))?)?)")
 FILES = {"/"+name: ROOT/name for name in ("index.html", "adapter.js", "tests.html")}
 FILES["/"] = ROOT/"index.html"
 for name in ("company_master", "processed/companies", "processed/factories",
@@ -47,13 +48,14 @@ class Preview(BaseHTTPRequestHandler):
             if path not in ("/", "/index.html", "/adapter.js"):
                 return self.send_error(404)
         if path == "/config.js":
-            config = dict(apiBase="/api", csvBase="/snapshot/", proxy=True, timeout=15000)
+            config = dict(apiBase="http://127.0.0.1:8000" if DIRECT else "/api",
+                          csvBase="/snapshot/", proxy=not DIRECT, localDirect=DIRECT, timeout=15000)
             return self.reply(200, ("const config="+json.dumps(config)).encode(), "text/javascript")
         if path in FILES and FILES[path].is_file():
             file = FILES[path]
             kind = "text/javascript" if file.suffix == ".js" else mimetypes.guess_type(file.name)[0]
             return self.reply(200, file.read_bytes(), kind or "application/octet-stream")
-        if not API.fullmatch(path):
+        if DIRECT or not API.fullmatch(path):
             return self.send_error(404)
         conn = http.client.HTTPConnection(*UPSTREAM, timeout=12)
         try:
@@ -72,4 +74,8 @@ class Preview(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--static"]:
         PORT = 8765
+    elif sys.argv[1:] == ["--direct"]:
+        DIRECT = True
+    elif sys.argv[1:]:
+        raise SystemExit("Usage: local_preview.py [--static|--direct]")
     ThreadingHTTPServer((HOST, PORT), Preview).serve_forever()

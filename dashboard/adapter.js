@@ -62,8 +62,8 @@ function apiRoot(base) {
   return u.href.replace(/\/$/,"");
 }
 async function readApiSnapshot(signal,base=config.apiBase) {
-  const root=apiRoot(base)+"/companies";
-  const master=await readCSV("master",signal);
+  const api=apiRoot(base), root=api+"/companies";
+  const master=await verifyRows("master",await request(api+"/company-master","json",signal),true);
   const companies=await verifyRows("companies",await request(root,"json",signal),true);
   const snapshot={master,companies};
   await Promise.all(["factories","revenue","events"].map(async k=>{
