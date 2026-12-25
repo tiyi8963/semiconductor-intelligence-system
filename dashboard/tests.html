@@ -1,0 +1,226 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<title>Dashboard v0.8 本機驗收</title><h1>Dashboard v0.8 本機驗收</h1>
+<pre id="report">執行中…</pre><iframe title="Dashboard" width="100%" height="600"></iframe>
+<script>
+const frame=document.querySelector("iframe"),report=document.querySelector("pre");
+let count=0;
+function check(ok,name){
+  if(!ok)throw Error(name);
+  report.textContent+="\n"+(++count)+" PASS "+name;
+}
+async function waitFor(test){
+  for(let i=0;i<600;i++){
+    if(test())return;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  throw Error("等待逾時");
+}
+async function rejects(job,re,name){
+  try {await job()} catch(e){check(re.test(e.message),name+" "+e.message.slice(-48));return}
+  throw Error("未拒絕 "+name);
+}
+async function run(){
+  await new Promise(resolve=>{frame.onload=resolve;frame.src="index.html?mode=api"});
+  const w=frame.contentWindow,d=w.document,$=id=>d.getElementById(id);
+  const kpis=()=>[...d.querySelectorAll("#kpis strong")].map(e=>e.textContent).join("|");
+  const chosen=()=>[...d.querySelectorAll("[data-company]:checked")].map(e=>e.value).sort().join(",");
+  const pair="07618057,84355899";
+  const pickPair=()=>{
+    $("clearCompanies").click();
+    for(const id of pair.split(","))d.querySelector('[data-company][value="'+id+'"]').click();
+  };
+  const change=(id,value)=>{const el=$(id);el.value=value;el.dispatchEvent(new w.Event(id==="keyword"?"input":"change"))};
+  async function ready(){
+    await waitFor(()=>$("status").classList.contains("ready")||!$("retryLoad").hidden);
+    if(!$("retryLoad").hidden)throw Error($("status").textContent);
+  }
+  async function exercise(mode){
+    await ready();
+    const out={};
+    check($("status").textContent.includes(mode==="api"?"API 整合":"CSV 備用"),mode+" 來源");
+    check([...d.querySelectorAll("#kpis strong")].map(x=>x.textContent).join("|")==="15|34|879|1,583",mode+" KPI");
+    for(const id of ["overview","competition","factory","events","quality"]){
+      d.querySelector('a[href="#'+id+'"]').click();
+      await waitFor(()=>!$(id).hidden);
+      out[id]=$(id==="quality"?"coverage":id).innerHTML;
+    }
+    check(d.querySelectorAll("#factories tbody tr").length===34 && $("qualityBody").textContent.includes("701"),mode+" 工廠與口徑");
+    $("more").click();
+    check($("eventCount").textContent.includes("80 則"),mode+" 公告分頁");
+    change("keyword","董事會");
+    out.search=$("eventTable").innerHTML;
+    check(!!d.querySelector("#eventTable details"),mode+" 搜尋");
+    const hits=[...d.querySelectorAll("#eventTable details")];
+    check($("eventCount").textContent==="符合 924 則；顯示 40 則" && hits.length===40 &&
+      hits.every(x=>x.textContent.includes("董事會")),mode+" 董事會公告筆數與首批內容");
+    d.querySelector("#eventTable summary").click();
+    check(d.querySelector("#eventTable details").open,mode+" 本文");
+    $("reset").click();
+    change("scope","unknown");
+    check($("comparisonNote").textContent.includes("禁止"),mode+" 未確認口徑限制");
+    $("reset").click();
+    d.querySelector('[data-period="12"]').click();
+    const rate=()=>d.querySelector('#heatmap td[title^="志聖 2026-10 "]')?.textContent;
+    check(rate()==="80.68" && [...d.querySelectorAll("#trend circle title")].some(t=>t.textContent==="志聖 2026-10：10.13"),
+      mode+" 志聖年增率與營收億元");
+    change("growthMode","mom_growth_pct");
+    check(rate()==="7.21" && $("growthTitle").textContent.includes("月增率"),mode+" 志聖月增率切換");
+    check($("start").value==="2025-11" && $("heatmap").textContent.length>0,mode+" 近一年及月增率");
+    out.period=$("competition").innerHTML;
+    const buttons=[...d.querySelectorAll("[data-detail]")].map(b=>b.dataset.detail);
+    check(new Set(buttons).size===15,mode+" 企業統編唯一");
+    for(const id of buttons){
+      $("reset").click();
+      const button=d.querySelector('[data-detail="'+id+'"]');
+      const name=button.textContent;
+      button.click();
+      if($("profile").hidden)throw Error(id);
+      if(chosen()!==id || !$("profile").textContent.includes(id) ||
+        !$("profile").querySelector("h3").textContent.startsWith(name+" · ") ||
+        !kpis().startsWith("1|"))throw Error(mode+" 明細錯置 "+id);
+      out[id]=$("profile").innerHTML+$("trend").innerHTML+$("eventCount").textContent;
+    }
+    check(buttons.length===15,mode+" 15 家明細");
+    pickPair();
+    check(chosen()===pair && kpis()==="2|4|120|361",mode+" 志聖與弘塑篩選");
+    out.pair=$("kpis").innerHTML+$("competition").innerHTML;
+    $("reset").click();
+    return out;
+  }
+  const root=w.eval("apiRoot(config.apiBase)");
+  const api=await exercise("api");
+  const fixture=w.eval("data");
+  const resources=()=>w.performance.getEntriesByType("resource").filter(e=>e.name.startsWith(root+"/"));
+  check(new Set(resources().map(e=>e.name)).size===47,"47 個不同 API 路徑");
+  check(!w.performance.getEntriesByType("resource").some(e=>e.name.includes(".csv")),"API 模式不讀 CSV");
+  const ids=[...d.querySelectorAll("[data-company]")].map(x=>x.value);
+  const urls=new Set(resources().map(e=>e.name.slice(root.length)));
+  check(urls.has("/company-master") && urls.has("/companies") && ids.every(id=>["announcements","monthly-revenue","factories"]
+    .every(k=>urls.has("/companies/"+id+"/"+k))),"逐家確認三類明細 API");
+  const before=resources().length;
+  change("source","csv");
+  const csv=await exercise("csv");
+  check(resources().length===before,"CSV 無 API 請求");
+  for(const k of Object.keys(api))if(api[k]!==csv[k])throw Error("畫面差異 "+k);
+  check(true,"兩模式五頁、篩選、搜尋、15 家明細一致");
+  const companies=await w.request(root+"/companies","json");
+  const subset=companies.filter(r=>r.company_tax_id==="07618057");
+  check([...w.reconcileSelection(new Set(pair.split(",")),subset)].join()==="07618057" &&
+    w.reconcileSelection(new Set(["84355899"]),subset).size===0,"只保留仍在主檔的企業");
+  const master=await w.verifyRows("master",await w.request(root+"/company-master","json"),true);
+  check(master.length===15 && master.every(r=>["research_category","selection_reason","selection_source_url"].every(k=>r[k]===null)),"主檔 15 筆、45 個研究欄位 null");
+  await rejects(()=>w.verifyRows("master",master.slice(1),true),/筆數/,"主檔缺漏");
+  await rejects(()=>w.verifyRows("master",master.map((r,i)=>i===0?{...r,research_category:"equipment"}:r),true),/不符/,"主檔異動拒絕");
+  await rejects(()=>w.validateSnapshot({master,companies:[companies[0],...companies.slice(0,-1)]}),/識別或關聯/,"重複主鍵");
+  await rejects(()=>w.verifyRows("companies",companies.slice(1),true),/筆數/,"缺漏");
+  await rejects(()=>w.verifyRows("companies",[companies[0],...companies.slice(0,-1)],true),/不符/,"重複");
+  companies[0].company_tax_id=Number(companies[0].company_tax_id);
+  await rejects(()=>w.verifyRows("companies",companies,true),/型態/,"統編型態");
+  await rejects(()=>w.request("/index.html","json"),/JSON/,"格式錯誤");
+  await rejects(()=>w.request(root+"/companies","json",null,0),/逾時/,"逾時");
+  check(w.num(null)===null&&w.num("")===null&&w.num("0")===0,"空值與零");
+  const real=w.fetch;
+  pickPair();
+  try{
+    w.fetch=(url,opt)=>real(String(url).startsWith(root+"/")?"http://127.0.0.1:18765/companies":url,opt);
+    change("source","api");
+    await waitFor(()=>!$("retryLoad").hidden);
+    check($("source").value==="api"&&$("status").textContent.includes("連線失敗")&&!d.querySelector("main>section:not([hidden])"),"無服務時不展示舊值或自動切換");
+  }finally{w.fetch=real}
+  $("retryLoad").click();await ready();
+  check($("status").textContent.includes("API 整合"),"重試恢復真實 API");
+  check(chosen()===pair && kpis()==="2|4|120|361","重試保留原兩家與實際筆數");
+  // 延後已驗證的真實 CSV 回應，讓舊操作晚於新操作完成。
+  const csvReader=w.readCsvSnapshot;
+  let release,waiting=false;
+  const gate=new Promise(resolve=>{release=resolve});
+  try{
+    w.readCsvSnapshot=async signal=>{
+      const snapshot=await csvReader(signal);
+      waiting=true;
+      await gate;
+      return snapshot;
+    };
+    $("source").value="csv";
+    const older=w.load();
+    await waitFor(()=>waiting);
+    change("source","api");
+    check(!d.querySelector("main>section:not([hidden])") && d.querySelector(".filters").hidden,"切換期間隱藏舊結果");
+    await ready();
+    const current=$("companies").firstChild;
+    release();await older;
+    check(current===$("companies").firstChild && $("status").textContent.includes("API 整合") &&
+      chosen()===pair && kpis()==="2|4|120|361","晚到 CSV 不覆寫新 API");
+  }finally{release();w.readCsvSnapshot=csvReader}
+  $("clearCompanies").click();
+  for(const mode of ["csv","api","csv"])change("source",mode);
+  await ready();
+  check(!chosen() && kpis()==="0|0|0|0" && $("status").textContent.includes("CSV 備用"),"快速連切保留刻意清空");
+  // 以下限流案例只使用模擬回應，不向上游發送額外 API 請求。
+  const limited=seconds=>new Response(null,{status:429,headers:{"Retry-After":String(seconds)}});
+  const now=()=>w.performance.now();
+  const get=(path,signal)=>w.request(root+path,"json",signal);
+  try{
+    check(w.retryDelay("12",0)===12000 && w.retryDelay("0",0)>=1000,"Retry-After 秒數");
+    const future=new Date(Date.now()+10000).toUTCString();
+    check(w.retryDelay(future,0)>8000 && w.retryDelay(future,0)<=10000,"HTTP 日期");
+    check(w.retryDelay(null,0)===60000 && w.retryDelay("bad",1)===120000 &&
+      w.retryDelay("-1",0)===60000,"缺漏與無效標頭保守退避");
+    let calls=0;
+    w.fetch=async()=>{calls++;return new Response(null,{status:503})};
+    await rejects(()=>get("/companies"),/HTTP 503/,"503 保留錯誤");
+    check(calls===1,"503 不套用限流重試");
+    const starts=[],seen=new Set();
+    let since;
+    w.fetch=async url=>{
+      if(!seen.has(url)){
+        seen.add(url);
+        since=now();
+        return limited(seen.size===2?2:1);
+      }
+      starts.push(now());
+      return Response.json([]);
+    };
+    await Promise.all(["/a","/b","/c"].map(path=>get(path)));
+    check(starts.length===3 && starts[0]-since>=1999,"並行共用最長等待期限");
+    check(starts.every((t,i)=>!i || t-starts[i-1]>=299),"錯開並行重試");
+    calls=0;
+    w.fetch=async url=>{
+      if(++calls===1)return limited(1);
+      const path=url.slice(root.length);
+      if(path==="/company-master")return Response.json(fixture.master);
+      if(path==="/companies")return Response.json(fixture.companies);
+      const [, ,id,type]=path.split("/");
+      const key={factories:"factories","monthly-revenue":"revenue",announcements:"events"}[type];
+      return Response.json(fixture[key].filter(r=>r.company_tax_id===id));
+    };
+    change("source","api");
+    await waitFor(()=>calls===1 && $("status").textContent.includes("429"));
+    check(!$("status").classList.contains("ready") && d.querySelector(".filters").hidden,"限流等待提示與隱藏舊結果");
+    await ready();
+    check(calls===48 && $("status").textContent.includes("API 整合"),"429 後恢復成功並完成五表校驗");
+    calls=0;
+    w.fetch=async()=>{calls++;return limited(1)};
+    await w.load();
+    check(calls===3,"持續 429 最多兩次自動重試");
+    check(!$("retryLoad").hidden && $("status").textContent.includes("429") &&
+      !$("status").classList.contains("ready") && $("source").value==="api" &&
+      !d.querySelector("main>section:not([hidden])"),"耗盡重試不誤報成功或降級");
+    const cancel=new w.AbortController();
+    const waiting=get("/companies",cancel.signal);
+    cancel.abort();
+    await rejects(()=>waiting,/abort/i,"取消共用等待");
+    check(calls===3,"取消後不送出請求");
+    w.fetch=(url,opt)=>String(url).startsWith(root+"/")?(calls++,Promise.resolve(limited(1))):real(url,opt);
+    $("retryLoad").click();
+    await waitFor(()=>calls===4 && $("status").textContent.includes("429"));
+    change("source","csv");
+    await ready();
+    await new Promise(resolve=>setTimeout(resolve,1100));
+    check(calls===4 && $("status").textContent.includes("CSV 備用") &&
+      $("status").classList.contains("ready"),"切換 CSV 中止等待，舊 API 不會重送或覆寫");
+  }finally{w.fetch=real}
+  report.textContent="完成 "+count+" 項"+report.textContent.slice(4);
+}
+run().catch(e=>report.textContent="FAIL "+e.message+"\n"+report.textContent);
+</script></html>
