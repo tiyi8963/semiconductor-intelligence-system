@@ -212,6 +212,51 @@ PostgreSQL 模式的 API 使用 `public` 下的五張資料表，以參數化 SQ
 | API 存取 | 公開唯讀 GET |
 | Rate Limiting | 每個 Python 程序 300 次 GET／60 秒，共享額度 |
 
+### Cloud SQL 備援機制
+
+本系統採用 Cloud Run Revision 與手動流量切換機制，
+在不變更正式 API 網址及 Dashboard 設定的情況下，
+切換主資料庫與備援資料庫。
+
+| 項目 | 主庫 | 備援庫 |
+| --- | --- | --- |
+| Cloud SQL | semiconductor-pg-test | semiconductor-backup |
+| Cloud Run Revision | semiconductor-api-00004-lgr | semiconductor-api-00005-rex |
+| 正式流量 | 100% | 0% |
+
+#### 備援切換指令
+
+```cmd
+gcloud run services update-traffic semiconductor-api ^
+  --project=project-968ae6ac-a843-4339-b67 ^
+  --region=asia-east1 ^
+  --to-revisions=semiconductor-api-00005-rex=100
+```
+
+#### 切回主庫指令
+
+```cmd
+gcloud run services update-traffic semiconductor-api ^
+  --project=project-968ae6ac-a843-4339-b67 ^
+  --region=asia-east1 ^
+  --to-revisions=semiconductor-api-00004-lgr=100
+```
+
+#### 備援演練結果
+
+2026-12-25 已完成手動備援切換及復原演練。
+
+- FastAPI IAM 服務帳號成功連線備援庫。
+- 五張資料表唯讀權限驗證通過。
+- 五張資料表共 2,526 筆，與備份還原筆數一致。
+- 備援版本六個 GET API 測試通過。
+- Cloud Run 正式流量成功切換至備援版本。
+- Cloud Logging 確認備援版本處理正式 API 請求。
+- 正式流量成功切回主庫，並確認主庫 API 請求正常。
+
+本次為手動切換及復原演練，尚未驗證實際主庫故障、
+自動故障轉移、RTO、RPO 或零停機能力。
+
 #### 雲端 API 網址
 
 - Base URL：<https://semiconductor-api-527232370885.asia-east1.run.app>
