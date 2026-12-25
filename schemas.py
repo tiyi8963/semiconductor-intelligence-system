@@ -94,6 +94,15 @@ class CompanyMaster(CompanyIdentity):
     selection_reason: Text
     selection_source_url: URL
 
+class CompanyMasterResponse(CompanyIdentity):
+    """共同企業主檔 API 回傳模型。"""
+
+    company_name: Text
+    company_short_name: Text
+    market: Literal["TWSE", "TPEX"]
+    research_category: Literal["equipment", "component", "service"] | None = None
+    selection_reason: Text | None = None
+    selection_source_url: URL | None = None
 
 class Factory(SourceMetadata):
     model_config = ConfigDict(extra="allow")
@@ -146,3 +155,16 @@ class MonthlyRevenue(SourceMetadata):
             if rate is not None and (base is None or Decimal(base) == 0):
                 raise ValueError("比較期缺值或為零時，成長率應留空")
         return self
+class Announcement(SourceMetadata):
+    """重大訊息資料驗證模型。"""
+
+    company_tax_id: TaxId
+    stock_code: StockCode
+    announcement_id: Text | None = None
+    announcement_date: Date
+    announcement_time: Text | None = None
+    announcement_title: Text
+    announcement_url: URL
+    announcement_content: Text | None = None
+    event_date: Date | None = None
+    announcement_category: Text | None = None
