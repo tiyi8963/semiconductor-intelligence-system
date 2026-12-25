@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!requirements.txt
+!company_api.py
+!database.py
+!schemas.py
