@@ -1,6 +1,29 @@
 # Dashboard v0.8 前後端交接與 Cloud Run 驗收
 
-Steven｜前端基準 feat/dashboard f631fe9，正式資料 a78a547de2d88af0f35ebdeccbd5f705bd52d6c8。
+Steven（成員 C）｜[正式展示](https://tiyi8963.github.io/semiconductor-intelligence-system/dashboard/) · [CSV 備援](https://tiyi8963.github.io/semiconductor-intelligence-system/dashboard/?mode=csv) · [發表與異常應對](../dashboard/USER_GUIDE.md)
+
+## 最終整合驗收｜2026-12-25
+
+PR #2、#5 已合併至 main，#4 先合併至 backend，再整合至 [main 137ba83](https://github.com/tiyi8963/semiconductor-intelligence-system/commit/137ba83bb93ae751145e7fe608c8a70b44c127e4)。Pages 仍從 `feat/dashboard` 根目錄發布 `9a7178a`。兩版 dashboard 目錄的 Git Tree ID 相同，main 的 data 也與 `a78a547` 一致。發表期間保留現有分支與來源。
+
+| 驗收環境 | 結果 |
+|---|---|
+| main 隔離副本，files 模式 | 後端及限流 24/24、匯入離線 14/14、Edge 代理 64/64。未重跑正式資料庫測試。 |
+| Dashboard Python | 首輪 3/4，本機上游離線案例後續單項複驗通過。首輪合計 105/106。 |
+| 正式 Pages，全新 Edge，無本機服務 | 單次 API 載入，47 個不同 Cloud Run HTTPS GET 全部 200，CORS 正常。五頁、企業切換、近一年、圖表、公告搜尋與分頁通過。 |
+| 同頁手動切換 CSV | GitHub Raw 五檔通過校驗，四項 KPI 一致，API 請求總數仍為 47。 |
+
+**離線案例追蹤**　`test_unavailable_upstream` 首輪及第一次單獨複驗均遇到 `WinError 10054`（連線重設）。後續 curl 在上游未啟動時取得預期的 `502 FastAPI unavailable`，再次單獨執行通過。根因未定，建議另機或 CI 複查。正式網站直接連 Cloud Run，未經這個本機代理。
+
+**正式資料**　主檔 15、商工 15、工廠 34、月營收 879、公告 1,583，共 2,526 筆，逐欄對帳零差異，保留 7,557 個 null。營收中 178 筆為合併、701 筆為 unknown（79.75%）。未確認口徑只供單一企業觀察，不納入跨企業合併比較。公司總營收不能代表設備營收或市占率。
+
+**備援證據**　[Jimmy 的演練紀錄（3d37233）](https://github.com/tiyi8963/semiconductor-intelligence-system/blob/3d37233/README_backend.md#備援演練結果) 記載 IAM 連線、備援五表唯讀與 2,526 筆還原筆數、六個 GET、手動切換 Cloud Run 流量、日誌確認及切回主庫。本次前端只驗證當時正式 API 與 CSV 展示，未驗證切換期間的五頁連續性、跨版本請求、真實故障、自動轉移、RTO、RPO 或零停機。
+
+**證據保管**　兩包均在專案外。發表採用 `Dashboard-main-137ba83.zip`，內含 01–05 正式 API 五頁、06 CSV、network.csv、operations.json、reconciliation.csv 及 README.md。早期 `Dashboard-v08-review-9a7178a.zip` 保留分析與來源索引，其中 02–06 使用 CSV。兩包各有六張 1600 × 1100 截圖。
+
+## 資料契約與歷史驗收
+
+早期前端基準 `f631fe9`，固定資料 `a78a547de2d88af0f35ebdeccbd5f705bd52d6c8`。
 
 | 資料 | 本機整合來源 | CSV 模式相對 data/ 的檔案 | 筆數 |
 |---|---|---|---:|
@@ -67,4 +90,5 @@ adapter.js 將欄位按名稱排序、空值對應 CSV 空欄、正規化換行�
 - 無非預期 JS、CORS 或 Mixed Content 錯誤。主機根路徑 /favicon.ico 回傳 404，僅影響圖示。
 
 ## 其他追蹤事項
-- Jacky 確認正式環境、備份還原及切換，測試庫紀錄見 feat/database d020841。
+
+若需補證，由 Jacky 核對主備資料及還原時間，Jimmy 在另行核准的演練中記錄流量與版本，Steven 同步保存切換前、中、後的畫面與 Network 紀錄。

@@ -1,8 +1,12 @@
 # 晶鏈情報 Dashboard v0.8 本機操作
 
-## [正式 Dashboard](https://tiyi8963.github.io/semiconductor-intelligence-system/dashboard/)（v0.8，814ccac）
+## [正式 Dashboard](https://tiyi8963.github.io/semiconductor-intelligence-system/dashboard/)（v0.8）
 
-直接開啟即可使用，無須本機服務。正式 Edge 驗收通過 64 項檢查，首輪 47 條 Cloud Run 路徑逐欄對帳，重複 API 讀取使用當次回應重播，斷線與 429 使用模擬。詳細範圍見[交接紀錄](../docs/dashboard_api_handoff.md)。
+[CSV 備用展示](https://tiyi8963.github.io/semiconductor-intelligence-system/dashboard/?mode=csv) · [發表流程與異常應對](USER_GUIDE.md) · [最終整合驗收](../docs/dashboard_api_handoff.md)
+
+2026-12-25 完成 main `137ba83` 整合驗收。Pages 仍由 `feat/dashboard` 根目錄發布 `9a7178a`，兩版 Dashboard 內容一致。發表直接開啟正式網址即可，不必啟動本機服務或執行測試頁。
+
+功能版 `814ccac` 的正式 Edge 驗收通過 64 項檢查，首輪 47 條 Cloud Run 路徑逐欄對帳，重複 API 讀取使用當次回應重播，斷線與 429 使用模擬。詳細範圍見[交接紀錄](../docs/dashboard_api_handoff.md)。
 
 ## Cloud Run 本機直接驗收
 
@@ -14,7 +18,7 @@
 
 ## 1. 取得程式與正式資料
 
-以下適用於 v0.8 變更已套用後，基準為 feat/dashboard 的 2e27727。若仍是 v0.7，先確認套用本輪全部變更。只複製 index.html 無法載入。
+以下保留原前端分支的本機重現步驟。要核對最終整合版，請以 main 的 `137ba83` 為準。只複製 index.html 無法載入。
 
 ~~~powershell
 git clone --branch feat/dashboard https://github.com/tiyi8963/semiconductor-intelligence-system.git
@@ -44,7 +48,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -B dashboard/local_preview.py --static
 ~~~
 
-## 3. 準備後端與啟動 API
+## 3. 本機後端歷史重現（9d35e09）
 
 保留 8766。另開 PowerShell，回到前端專案根目錄。以下建立相鄰的獨立 worktree，不切換前端分支。若已存在，先確認 git worktree list 與後端版本，略過建立步驟。
 
@@ -109,4 +113,4 @@ $env:COMPANY_MASTER_FILE = (Resolve-Path .\data\company_master.csv).Path
 
 API 收到 429 時依 Retry-After 的整數秒數或標準 GMT 日期等待，0 秒至少等 1 秒，缺漏或無效時依序等 60、120 秒。每次請求最多自動重試兩次。頁內共用最晚期限，恢復後前三次發送各保留 300 毫秒間隔。切換來源會取消舊請求與等待，手動重載仍遵守冷卻期限。CSV 不套用 API 限流。每次網路嘗試均有獨立 15 秒逾時。
 
-本輪本機 Python 4/4、Edge 代理與本機直接 CORS 各 64/64。新增案例使用模擬回應，不觸發正式限流。詳見[交接文件](../docs/dashboard_api_handoff.md)。
+合併前的本機 Python 4/4、Edge 代理與本機直接 CORS 各 64/64。新增案例使用模擬回應，不觸發正式限流。詳見[交接文件](../docs/dashboard_api_handoff.md)。
